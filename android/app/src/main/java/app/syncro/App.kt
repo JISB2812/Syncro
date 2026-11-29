@@ -1,0 +1,48 @@
+package app.syncro
+
+import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import app.syncro.core.Engine
+import app.syncro.svc.AndroidPlatform
+import app.syncro.svc.SyncroService
+import app.syncro.ui.ThemeStore
+
+class App : Application() {
+    lateinit var engine: Engine
+    lateinit var plat: AndroidPlatform
+
+    override fun onCreate() {
+        super.onCreate()
+        I = this
+        // Guarda el último error para poder diagnosticarlo desde Ajustes.
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        // Un error en un hilo secundario ya no cierra la app: si el proceso muere, Android apaga la accesibilidad de Syncro.
+        // Solo un error en el hilo principal (pantalla) la cierra, como siempre.
+        Thread.setDefaultUncaughtExceptionHandler { t, ex ->
+            runCatching { java.io.File(filesDir, "crash.txt").writeText("${java.util.Date()} · hilo ${t.name}\n${android.util.Log.getStackTraceString(ex)}") }
+            if (t === android.os.Looper.getMainLooper().thread) prev?.uncaughtException(t, ex)
+        }
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CH_SVC, "Servicio activo", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
+        nm.createNotificationChannel(NotificationChannel(CH_EVENTS, "Archivos y continuidad", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_SHARE, "Pantalla compartida", NotificationManager.IMPORTANCE_LOW))
+        ThemeStore.init(this)
+        plat = AndroidPlatform(this)
+        engine = Engine(filesDir, plat)
+        app.syncro.core.Tv.init(filesDir)
+        app.syncro.core.Tv.notify = { engine.toast(it) }
+        app.syncro.svc.TvNet.install(this)
+        app.syncro.core.TvHub.engine = engine
+        app.syncro.core.SyncPrefs.load(filesDir).let { (on, p) -> if (on) engine.syncConfigure(app.syncro.ui.syncFolder(this, p)) }
+        SyncroService.start(this)
+    }
+
+    companion object {
+        lateinit var I: App
+        val engine get() = I.engine
+        const val CH_SVC = "svc"
+        const val CH_EVENTS = "events"
+        const val CH_SHARE = "share"
+    }
+}

@@ -1,0 +1,4 @@
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
+-keep class app.syncro.** { *; }

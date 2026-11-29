@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Syncro</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><img src="logo.png" alt=""><span>Syncro</span></div>
+    <nav id="nav"></nav>
+    <nav id="navPin"></nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="dropOverlay" class="hidden">
+  <div class="drop-box">
+    <h2>Suelta para enviar</h2>
+    <p class="muted">Elige el equipo de destino</p>
+    <div id="dropTargets" class="drop-targets"></div>
+  </div>
+</div>
+<div id="modal" class="hidden"></div>
+<div id="toasts"></div>
+<script src="app.js"></script>
+<script src="app2.js"></script>
+<script src="i18n.js"></script>
+</body>
+</html>
