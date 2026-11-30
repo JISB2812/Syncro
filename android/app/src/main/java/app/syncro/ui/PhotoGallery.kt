@@ -109,7 +109,7 @@ fun PhotoViewer(p: GPhoto, onClose: () -> Unit, onDeleted: () -> Unit, onMsg: (S
                         val b = runCatching { ctx.contentResolver.openInputStream(p.uri)!!.use { it.readBytes() } }.getOrNull()
                         onMsg(if (b != null && app.syncro.svc.PhotoShot.saveToDownloads(ctx, p.name, b)) "Copiada a Descargas/Syncro/Fotos" else "No se pudo copiar")
                     }
-                    SBtn("Borrar", Modifier.weight(1f), icon = Icons.Outlined.Delete) {
+                    SBtn("Borrar del teléfono", Modifier.weight(1f), icon = Icons.Outlined.Delete) {
                         val ok = runCatching { ctx.contentResolver.delete(p.uri, null, null) > 0 }.getOrDefault(false)
                         if (ok) { onDeleted(); onClose() } else onMsg("No se pudo borrar (bórrala desde la Galería)")
                     }

@@ -96,6 +96,12 @@ fun PhotoScreen() {
     var picked by remember { mutableStateOf<Set<Uri>?>(null) } // null = sin modo selección
     var confirm by remember { mutableStateOf(false) }
     var clearMode by remember { mutableStateOf(0) }
+    val prefs = remember { ctx.getSharedPreferences("app", 0) }
+    var cutMine by remember { mutableStateOf(prefs.getLong("photoCutMine", 0L)) }
+    var cutRecv by remember { mutableStateOf(prefs.getLong("photoCutRecv", 0L)) }
+    var hidden by remember { mutableStateOf(prefs.getStringSet("photoHidden", emptySet())!!.toSet()) }
+    var shotAt by remember { mutableStateOf(0L) }
+    fun saveCuts() { prefs.edit().putLong("photoCutMine", cutMine).putLong("photoCutRecv", cutRecv).putStringSet("photoHidden", hidden).apply() }
     val others = st.devices.filter { it.online && it.platform == "android" && it.caps.optBoolean("photo") }
     fun opts() = PhotoOpts(flash, zoom, quality, hdr)
 
@@ -149,6 +155,7 @@ fun PhotoScreen() {
     }
 
     fun shoot() {
+        shotAt = System.currentTimeMillis()
         val targets = sel.filter { it == LOCAL || others.any { d -> d.id == it } }
         if (targets.isEmpty()) { msg = "Elige al menos un teléfono"; return }
         if (LOCAL in targets && !camOk) { perm.launch(Manifest.permission.CAMERA); return }
@@ -167,38 +174,41 @@ fun PhotoScreen() {
 
     open?.let { p -> PhotoViewer(p, { open = null }, { tick++ }, { msg = it }) }
 
-    val filtered = hist.filter { when (filter) { 1 -> it.mine; 2 -> !it.mine; else -> true } }
-    val full by produceState(emptyList<GPhoto>(), confirm) { if (confirm) value = withContext(Dispatchers.IO) { loadPhotoHistory(ctx, 100000) } }
+    val vis = hist.filter { it.ts > (if (it.mine) cutMine else cutRecv) && it.uri.toString() !in hidden }
+    val filtered = vis.filter { when (filter) { 1 -> it.mine; 2 -> !it.mine; else -> true } }
+    val recent = if (shotAt > 0) vis.filter { it.ts >= shotAt - 3000 }.take(10) else emptyList()
 
     if (confirm) {
-        val cand = pickToClear(clearMode, full)
+        val cand = pickToClear(clearMode, vis)
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Limpiar historial") },
             text = {
                 Column {
-                    listOf(0 to "Todas las fotos", 1 to "Solo las recibidas", 2 to "Solo las tomadas aquí", 3 to "Las de hace más de 7 días").forEach { (k, l) ->
+                    listOf(0 to "Todas las de la lista", 1 to "Solo las recibidas", 2 to "Solo las tomadas aquí", 3 to "Las de hace más de 7 días").forEach { (k, l) ->
                         Row(Modifier.fillMaxWidth().clickable { clearMode = k }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             RadioButton(clearMode == k, { clearMode = k }); Text(l)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Se borrarán ${cand.size} fotos de este teléfono (no afecta a otros equipos). No se puede deshacer.", style = MaterialTheme.typography.bodySmall)
+                    Text("Se quitarán ${cand.size} fotos de esta lista. Las fotos NO se borran del teléfono: siguen en la Galería.", style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
                 TextButton(enabled = cand.isNotEmpty(), onClick = {
                     confirm = false
-                    val mode = clearMode
-                    scope.launch {
-                        val n = withContext(Dispatchers.IO) { deletePhotos(ctx, cand) }
-                        if (mode == 0 || mode == 1) e.clearPhotoPrev()
-                        if (mode == 0 || mode == 2) { last = null; thumb = null }
-                        picked = null
-                        msg = if (n == cand.size) "Historial limpio: $n fotos borradas" else "Se borraron $n de ${cand.size} (bórralas desde la Galería si quedan)"
-                        tick++
+                    val now = System.currentTimeMillis()
+                    when (clearMode) {
+                        0 -> { cutMine = now; cutRecv = now }
+                        1 -> cutRecv = now
+                        2 -> cutMine = now
+                        else -> { cutMine = maxOf(cutMine, now - 7 * 86_400_000L); cutRecv = maxOf(cutRecv, now - 7 * 86_400_000L) }
                     }
-                }) { Text("Borrar ${cand.size}") }
+                    if (clearMode == 0 || clearMode == 1) e.clearPhotoPrev()
+                    if (clearMode == 0 || clearMode == 2) { last = null; thumb = null }
+                    picked = null; saveCuts()
+                    msg = "Lista limpia (${cand.size} fotos quitadas; siguen en la Galería)"
+                }) { Text("Quitar ${cand.size}") }
             },
             dismissButton = { TextButton({ confirm = false }) { Text("Cancelar") } }
         )
@@ -207,7 +217,7 @@ fun PhotoScreen() {
     ScreenColumn("Foto", "Cámara en vivo, ráfagas y fotos recibidas") {
         TabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("Cámara") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("Historial (${hist.size})") })
+            Tab(tab == 1, { tab = 1 }, text = { Text("Historial (${vis.size})") })
         }
         Spacer(Modifier.height(10.dp))
 
@@ -242,6 +252,28 @@ fun PhotoScreen() {
                     SBtn(if (count > 1) "Pedir $count fotos" else "Pedir foto", Modifier.fillMaxWidth(), icon = Icons.Outlined.PhotoCamera, primary = true) { shoot() }
                 }
                 if (msg.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(msg, style = MaterialTheme.typography.bodySmall) }
+                if (st.photoPrev.isNotEmpty() || recent.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(if (st.photoPrev.isNotEmpty()) "Llegando ahora" else "Fotos de esta sesión", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        st.photoPrev.reversed().forEach { p ->
+                            val bmp by produceState<ImageBitmap?>(null, p.ts, p.name) { value = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(p.jpg, 0, p.jpg.size)?.asImageBitmap() } }
+                            Column(Modifier.width(150.dp)) {
+                                Box(Modifier.size(150.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                                    bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                                }
+                                Text("${p.from}${if (p.n > 1) " · ${p.i + 1}/${p.n}" else ""} · recibiendo…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        recent.forEach { p ->
+                            Column(Modifier.width(150.dp)) {
+                                UriThumb(p.uri, Modifier.size(150.dp).clickable { open = p })
+                                Text(if (p.mine) "Tomada aquí" else "Recibida", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
             }
 
             // ---- Cámara y ajustes (plegable) ----
@@ -284,23 +316,6 @@ fun PhotoScreen() {
                 Text("Los ajustes también se aplican a los teléfonos que elijas (si su cámara no soporta algo, lo ignoran).", style = MaterialTheme.typography.bodySmall)
             }
 
-            // ---- Llegando ahora ----
-            if (st.photoPrev.isNotEmpty()) SCard {
-                Text("Llegando ahora", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    st.photoPrev.reversed().forEach { p ->
-                        val bmp by produceState<ImageBitmap?>(null, p.ts, p.name) { value = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(p.jpg, 0, p.jpg.size)?.asImageBitmap() } }
-                        Column(Modifier.width(150.dp)) {
-                            Box(Modifier.size(150.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                                bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                            }
-                            Text("${p.from}${if (p.n > 1) " · ${p.i + 1}/${p.n}" else ""} · recibiendo…", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-
             // ---- Última foto de este teléfono ----
             last?.let { (name, jpg) ->
                 SCard {
@@ -330,6 +345,10 @@ fun PhotoScreen() {
                     SBtn(if (sm == null) "Seleccionar" else "Cancelar", Modifier.weight(1f), small = true, icon = if (sm == null) Icons.Outlined.CheckCircle else Icons.Outlined.Close) { picked = if (sm == null) emptySet() else null }
                     SBtn("Limpiar historial", Modifier.weight(1f), small = true, icon = Icons.Outlined.DeleteSweep) { clearMode = 0; confirm = true }
                 }
+                if (cutMine > 0 || cutRecv > 0 || hidden.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    SBtn("Volver a mostrar todas", Modifier.fillMaxWidth(), small = true) { cutMine = 0; cutRecv = 0; hidden = emptySet(); saveCuts(); msg = "" }
+                }
                 if (sm != null) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -341,14 +360,8 @@ fun PhotoScreen() {
                                 ctx.startActivity(Intent.createChooser(it0, "Compartir fotos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             }
                         }
-                        SBtn("Borrar (${sm.size})", Modifier.weight(1f), small = true, icon = Icons.Outlined.Delete) {
-                            if (sm.isNotEmpty()) {
-                                val del = filtered.filter { it.uri in sm }
-                                scope.launch {
-                                    val n = withContext(Dispatchers.IO) { deletePhotos(ctx, del) }
-                                    msg = "$n fotos borradas"; picked = null; tick++
-                                }
-                            }
+                        SBtn("Quitar (${sm.size})", Modifier.weight(1f), small = true, icon = Icons.Outlined.Delete) {
+                            if (sm.isNotEmpty()) { hidden = hidden + sm.map { it.toString() }; picked = null; saveCuts(); msg = "${sm.size} fotos quitadas de la lista (siguen en la Galería)" }
                         }
                     }
                 }

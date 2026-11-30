@@ -314,3 +314,7 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - Pantalla Foto en dos pestañas: «Cámara» (visor, disparador, teléfono/cámara, flash, temporizador, ráfaga; calidad/zoom/HDR en un bloque plegable) e «Historial».
 - Historial: filtro Todas/Tomadas aquí/Recibidas, selección múltiple (mantén pulsada una foto), compartir y borrar varias.
 - «Limpiar historial»: borra todas, solo recibidas, solo tomadas aquí o las de más de 7 días, con cuenta previa y confirmación. También vacía «Llegando ahora». Solo afecta a este teléfono.
+
+## 26. Novedades v2.16.1 (Foto)
+- La miniatura de la foto pedida («Llegando ahora») y las fotos de la sesión aparecen en la tarjeta de arriba, justo bajo el botón.
+- «Limpiar historial» ya NO borra fotos del teléfono: solo las quita de la lista (siguen en la Galería). «Volver a mostrar todas» las recupera. La selección múltiple ahora es «Quitar»; borrar de verdad se hace desde el visor («Borrar del teléfono»).
