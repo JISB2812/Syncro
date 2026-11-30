@@ -483,7 +483,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
                     c == "photo_back" || c == "photo_front" -> when {
                         !settings.allowControl || !p.allowed("control") -> s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso"))
                         !ext.d.allowRemotePhoto -> { logAct(p.name, "foto bloqueada", c); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "fotos_off")) }
-                        else -> { logAct(p.name, "foto remota", if (c == "photo_front") "frontal" else "trasera"); plat.remotePhoto(c == "photo_front", p.id); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true)) }
+                        else -> { logAct(p.name, "foto remota", if (c == "photo_front") "frontal" else "trasera"); plat.remotePhoto(c == "photo_front", p.id, m.optString("arg").toIntOrNull()?.coerceIn(1, 10) ?: 1); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true)) }
                     }
                     c == "video_back" || c == "video_front" -> when {
                         !settings.allowControl || !p.allowed("control") -> s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso"))
@@ -806,6 +806,10 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
         setTransfer(tid) { it.copy(state = "ok", done = sent) }
         return 0
     }
+
+    /** Miniatura instantánea de una foto que aún se está enviando (el PC la muestra al momento). */
+    fun sendPhotoPrev(pid: String, name: String, jpg: ByteArray, i: Int, n: Int): Boolean =
+        session(pid)?.c?.send(json("t" to "photo_prev", "name" to name, "i" to i, "n" to n, "b64" to java.util.Base64.getEncoder().encodeToString(jpg))) ?: false
 
     fun sendFile(pid: String, name: String, size: Long, input: InputStream, rel: String = "", open: Boolean = false, quiet: Boolean = false): Boolean =
         sendFileX(pid, name, size, input, rel, open, "", quiet) == 0

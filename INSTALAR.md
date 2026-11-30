@@ -296,3 +296,9 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - Apps ocultas: no se pueden bloquear el launcher, SystemUI ni Syncro (evita bucles).
 - Video remoto: mejor limpieza de recursos y descarte de clips corruptos.
 - Límite Android 11+: cámara/micrófono desde segundo plano pueden ser rechazados por el sistema; si falla, abre Syncro una vez.
+
+## 23. Novedades v2.14.0 (fotos)
+- Cámara «caliente»: se abre una vez, converge exposición/foco con un flujo pequeño y dispara sin esperar 8 cuadros JPEG.
+- Ráfaga: pide 1/3/5/10 fotos seguidas (PC: Cámara → «Fotos seguidas»; teléfono: pantalla Foto). La siguiente foto se dispara mientras la anterior se envía; varias peticiones juntas reutilizan la misma cámara abierta.
+- Vista previa instantánea: el teléfono manda una miniatura al PC en cuanto dispara y el PC la muestra mientras llega la foto completa.
+- Calidad: hasta 20 MP, JPEG 96, reducción de ruido y nitidez en alta calidad cuando el teléfono lo soporta.

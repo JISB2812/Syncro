@@ -120,7 +120,7 @@ interface Platform {
     fun confirm(text: String): Boolean = true
     /** Cámara del teléfono como webcam del otro equipo. */
     fun camera(on: Boolean, peerId: String) {}
-    fun remotePhoto(front: Boolean, peerId: String) {}
+    fun remotePhoto(front: Boolean, peerId: String, count: Int = 1) {}
     /** Graba un video corto (sin notificación) y lo envía solo a quien lo pidió. */
     fun remoteVideo(front: Boolean, secs: Int, peerId: String) {}
 }

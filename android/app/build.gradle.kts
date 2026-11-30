@@ -11,8 +11,8 @@ android {
         applicationId = "app.syncro"
         minSdk = 30
         targetSdk = 35
-        versionCode = 24
-        versionName = "2.13.0"
+        versionCode = 25
+        versionName = "2.14.0"
     }
     signingConfigs {
         create("release") {

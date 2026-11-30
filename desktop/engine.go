@@ -114,6 +114,8 @@ type Engine struct {
 	clipHist  []Msg
 	notifs    []Msg
 	handoffs  []Msg
+	photoPrev  map[string][]byte // miniaturas de fotos que aún se están recibiendo
+	photoPrevL []Msg
 	photos    []Msg // fotos recibidas (las que pediste): se ven en Cámara y se pueden descargar
 	transfers []Msg
 	lastClip  string
@@ -685,6 +687,8 @@ func (e *Engine) handle(s *Session, m Msg) {
 			s.rtt.Store(time.Now().UnixMilli() - ts)
 			e.ui.PushThrottled()
 		}
+	case "photo_prev":
+		e.onPhotoPrev(s, m)
 	case "clip_img":
 		if e.allowed(s.Peer, "clip") {
 			e.onClipImage(s, m)
@@ -1095,7 +1099,7 @@ func (e *Engine) State() Msg {
 	}
 	return Msg{"ev": "state", "me": Msg{"id": e.id.ID, "name": e.set.Name, "fp": e.id.FP, "addrs": meAddrs, "status": meStatus},
 		"devices": devs, "discovered": disc, "prompts": prompts, "settings": e.set,
-		"clip": nz(e.clipHist), "notifs": nz(e.notifs), "handoffs": nz(e.handoffs), "photos": nz(e.photos), "sync": e.syncStatusLocked(), "transfers": nz(e.transfers),
+		"clip": nz(e.clipHist), "notifs": nz(e.notifs), "handoffs": nz(e.handoffs), "photos": nz(e.photos), "photoPrev": nz(e.photoPrevL), "sync": e.syncStatusLocked(), "transfers": nz(e.transfers),
 		"tailscale": tailscaleState(), "kvm": kvmActive(), "uiToken": e.ui.token, "controlling": e.controllersLocked(), "pairOpen": e.pairingLeft(), "showOnLAN": e.set.ShowOnLAN, "activity": e.actListLocked(), "readlater": e.rlListLocked(), "version": AppVersion, "prevVersion": prevVersion(), "update": e.update, "elevated": isElevated(), "apk": apkState(), "tvs": e.TVList()}
 }
 

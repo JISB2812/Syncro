@@ -246,6 +246,7 @@ func (e *Engine) onFileDone(s *Session, m Msg) {
 			e.addHist(&e.handoffs, Msg{"from": s.Peer.Name, "ts": time.Now().Unix(), "title": r.name, "kind": "file", "path": r.path}, 40)
 		} else if r.quiet {
 			// Foto que pediste tú: sin notificación del sistema; queda en la galería de Cámara para verla o descargarla.
+			e.dropPrev(r.name)
 			e.addHist(&e.photos, Msg{"name": r.name, "path": r.path, "from": s.Peer.Name, "ts": time.Now().Unix()}, 12)
 			e.savePhotos()
 			e.ui.Event(Msg{"ev": "toast", "text": "Foto recibida: " + r.name})

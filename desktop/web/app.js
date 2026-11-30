@@ -95,7 +95,7 @@ function connect() {
     const m = JSON.parse(ev.data);
     switch (m.ev) {
       case "state":
-        for (const k of ["tvs", "devices", "discovered", "prompts", "clip", "notifs", "handoffs", "photos", "transfers", "activity", "readlater", "controlling"]) if (!Array.isArray(m[k])) m[k] = [];
+        for (const k of ["tvs", "devices", "discovered", "prompts", "clip", "notifs", "handoffs", "photos", "photoPrev", "transfers", "activity", "readlater", "controlling"]) if (!Array.isArray(m[k])) m[k] = [];
         m.me = m.me || {}; m.settings = m.settings || {}; m.tailscale = m.tailscale || {}; if (m.me.addrs == null) m.me.addrs = [];
         S = m;
         if (!themeLoaded) { themeLoaded = true; if (m.settings && m.settings.theme) { theme = { ...DEFAULT_THEME(), ...m.settings.theme }; for (const w of DEFAULT_THEME().widgets) if (!theme.widgets.some(x => x.id === w.id)) theme.widgets.push(w); } applyTheme(); }

@@ -256,6 +256,7 @@ V2.cam = () => {
   return `<div class="row between"><div><h1>Cámara</h1><p class="sub">El teléfono envía su cámara al PC por la red local, sin nube.</p></div>${sel("camDev", ds, CAM.dev, 'onchange="CAM.dev=this.value;render()"')}</div>
   <div class="grid"><div class="card w2"><div class="viewer" style="min-height:300px"><canvas id="camCv" width="640" height="360"></canvas></div>
     <div class="row" style="margin-top:12px"><button class="btn pri" onclick="camSet(true)">Iniciar cámara</button><button class="btn" onclick="camSet(false)">Detener</button></div>
+    <div class="row" style="margin-top:8px;align-items:center"><span class="prog">Fotos seguidas:</span>${[1, 3, 5, 10].map(k => `<button class="btn sm${(CAM.n || 1) === k ? " pri" : ""}" onclick="CAM.n=${k};render()">${k}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button class="btn" onclick="camPhoto('back')">${ic("cam", 14)} Foto trasera</button><button class="btn" onclick="camPhoto('front')">${ic("cam", 14)} Foto frontal</button></div>
     ${ds.length > 1 ? `<div class="row" style="margin-top:8px"><button class="btn sm" onclick="camPhoto('back',true)">Trasera en todos los teléfonos</button><button class="btn sm" onclick="camPhoto('front',true)">Frontal en todos</button></div>` : ""}
     <p class="prog">La foto se guarda en Descargas\Syncro\Fotos, sin notificaciones, y aparece abajo para verla o descargarla. En el teléfono debe estar activado «Permitir fotos remotas».</p></div>
@@ -267,18 +268,21 @@ window.CAM = CAM;
 // Fotos recibidas: vista previa, descargar (copia con «Guardar como» del navegador), abrir, carpeta y borrar.
 const photoUrl = (n, dl) => `/api/photo?f=${encodeURIComponent(n)}&k=${encodeURIComponent(S.uiToken || "")}${dl ? "&dl=1" : ""}`;
 const photoGallery = () => {
-  const L = S.photos || [];
-  if (!L.length) return "";
-  return `<div class="card w2"><div class="row between"><h2>${ic("cam")}Fotos recibidas</h2><button class="btn sm" onclick="send({a:'photo_folder',name:'${esc(L[0].name)}'})">Abrir carpeta</button></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:8px">${L.map(p => `<div>
+  const L = S.photos || [], P = (S.photoPrev || []).slice().reverse();
+  if (!L.length && !P.length) return "";
+  const prevUrl = n => `/api/photo?p=1&f=${encodeURIComponent(n)}&k=${encodeURIComponent(S.uiToken || "")}`;
+  const pend = P.map(p => `<div><img src="${prevUrl(p.name)}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--card2,#222);opacity:.85"><div class="prog" style="margin:4px 0">${esc(p.from || "")} · ${p.n > 1 ? `${p.i + 1}/${p.n} · ` : ""}recibiendo la foto completa…</div></div>`).join("");
+  return `<div class="card w2"><div class="row between"><h2>${ic("cam")}Fotos recibidas</h2>${L.length ? `<button class="btn sm" onclick="send({a:'photo_folder',name:'${esc(L[0].name)}'})">Abrir carpeta</button>` : ""}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:8px">${pend}${L.map(p => `<div>
     <a href="${photoUrl(p.name)}" target="_blank" rel="noopener"><img src="${photoUrl(p.name)}" alt="${esc(p.name)}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--card2,#222)"></a>
     <div class="prog" style="margin:4px 0">${esc(p.from || "")} · ${new Date(p.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
     <div class="row" style="gap:6px"><a class="btn sm pri" href="${photoUrl(p.name, true)}" download="${esc(p.name)}">Descargar</a><button class="btn sm" onclick="send({a:'photo_open',name:'${esc(p.name)}'})">Abrir</button><button class="btn sm bad" onclick="send({a:'photo_del',name:'${esc(p.name)}'})">${ic("trash", 12)}</button></div></div>`).join("")}</div></div>`;
 };
-window.camPhoto = (side, all) => {
+window.camPhoto = (side, all, n) => {
+  n = n || CAM.n || 1;
   const ids = all ? rpcDevs().filter(d => d.platform === "android").map(d => d.id) : [CAM.dev];
-  ids.forEach(id => send({ a: "cmd", id, c: "photo_" + side }));
-  toast(ids.length > 1 ? `Pidiendo la foto a ${ids.length} teléfonos…` : "Pidiendo la foto…");
+  ids.forEach(id => send({ a: "cmd", id, c: "photo_" + side, arg: String(n) }));
+  toast(ids.length > 1 ? `Pidiendo ${n > 1 ? n + " fotos" : "la foto"} a ${ids.length} teléfonos…` : n > 1 ? `Pidiendo ${n} fotos seguidas…` : "Pidiendo la foto…");
 };
 window.camSet = on => { send({ a: "cmd", id: CAM.dev, c: on ? "cam_start" : "cam_stop" }); CAM.on = on; toast(on ? "Pidiendo la cámara al teléfono…" : "Cámara detenida"); };
 

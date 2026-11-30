@@ -22,3 +22,23 @@ func TestPhotoGallery(t *testing.T) {
 		t.Fatal("photo_del debe borrar el archivo y quitarlo de la lista")
 	}
 }
+
+func TestPhotoPreview(t *testing.T) {
+	e := &Engine{ui: nil}
+	s := &Session{Peer: &Peer{Name: "Tel"}}
+	b64 := "/9j/4AAQSkZJRg==" // bytes JPEG mínimos
+	e.photoPrev = map[string][]byte{}
+	e.mu.Lock()
+	e.photoPrev["a.jpg"] = []byte{1}
+	e.mu.Unlock()
+	if e.prevBytes("../a.jpg") == nil {
+		t.Fatal("la miniatura se busca por nombre base")
+	}
+	e.photoPrevL = []Msg{{"name": "a.jpg", "ts": int64(1)}}
+	e.dropPrev("a.jpg")
+	if e.prevBytes("a.jpg") != nil || len(e.photoPrevL) != 0 {
+		t.Fatal("dropPrev debe quitar la miniatura al llegar la foto completa")
+	}
+	_ = s
+	_ = b64
+}

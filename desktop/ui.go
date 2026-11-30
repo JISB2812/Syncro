@@ -217,6 +217,16 @@ func (h *UIHub) Serve() error {
 			http.Error(w, "no", 403)
 			return
 		}
+		if r.URL.Query().Get("p") == "1" { // miniatura de una foto que aún llega
+			if b := h.e.prevBytes(r.URL.Query().Get("f")); b != nil {
+				w.Header().Set("Content-Type", "image/jpeg")
+				w.Header().Set("Cache-Control", "private, max-age=300")
+				w.Write(b)
+				return
+			}
+			http.NotFound(w, r)
+			return
+		}
 		p := h.e.photoPath(r.URL.Query().Get("f"))
 		if p == "" {
 			http.NotFound(w, r)

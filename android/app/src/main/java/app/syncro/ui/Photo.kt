@@ -29,6 +29,7 @@ fun PhotoScreen() {
     val e = App.engine
     val st by e.state.collectAsStateWithLifecycle()
     var busy by remember { mutableStateOf(false) }
+    var count by remember { mutableStateOf(1) }
     var msg by remember { mutableStateOf("") }
     var thumb by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var pending by remember { mutableStateOf<Boolean?>(null) }
@@ -52,22 +53,22 @@ fun PhotoScreen() {
 
     fun shootLocal(front: Boolean) {
         busy = true
-        PhotoShot.capture(ctx, front) { jpg, err ->
-            if (jpg == null) { msg = err; busy = false; return@capture }
-            val name = PhotoShot.fileName(front)
+        val stamp = PhotoShot.stamp(); val n = count
+        PhotoShot.burst(ctx, front, n, { i, jpg ->
+            val name = PhotoShot.fileName(front, stamp, i, n)
             val ok = PhotoShot.save(ctx, name, jpg) != null
             last = name to jpg
             val o = BitmapFactory.Options().apply { inSampleSize = 4 }
             thumb = BitmapFactory.decodeByteArray(jpg, 0, jpg.size, o)?.asImageBitmap()
-            msg = if (ok) "Guardada en Imágenes/Syncro. Toca «Descargar» para copiarla también a Descargas." else "No se pudo guardar la foto"
-            busy = false
-        }
+            msg = if (!ok) "No se pudo guardar la foto" else if (n > 1) "Foto ${i + 1} de $n guardada en Imágenes/Syncro" else "Guardada en Imágenes/Syncro. Toca «Descargar» para copiarla también a Descargas."
+            if (i + 1 >= n) busy = false
+        }, { err -> msg = err; busy = false })
     }
     fun shoot(front: Boolean) {
         val targets = sel.filter { it == LOCAL || others.any { d -> d.id == it } }
         if (targets.isEmpty()) { msg = "Elige al menos un teléfono"; return }
         msg = "Tomando foto…"
-        targets.filter { it != LOCAL }.forEach { e.sendCmd(it, if (front) "photo_front" else "photo_back") }
+        targets.filter { it != LOCAL }.forEach { e.sendCmd(it, if (front) "photo_front" else "photo_back", count.toString()) }
         if (LOCAL in targets) shootLocal(front)
     }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -89,6 +90,9 @@ fun PhotoScreen() {
                 others.forEach { d -> FilterChip(d.id in sel, { sel = if (d.id in sel) sel - d.id else sel + d.id }, { Text(d.name) }) }
             }
             if (others.isEmpty()) Text("Otros teléfonos con Syncro 2.2 conectados aparecerán aquí.", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            Text("Cuántas fotos seguidas", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(1, 3, 5, 10).forEach { k -> FilterChip(count == k, { count = k }, { Text("$k") }) } }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SBtn("Trasera", Modifier.weight(1f), icon = Icons.Outlined.PhotoCamera, primary = true) { go(false) }
