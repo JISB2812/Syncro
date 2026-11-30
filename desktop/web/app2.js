@@ -256,6 +256,10 @@ V2.cam = () => {
   return `<div class="row between"><div><h1>Cámara</h1><p class="sub">El teléfono envía su cámara al PC por la red local, sin nube.</p></div>${sel("camDev", ds, CAM.dev, 'onchange="CAM.dev=this.value;render()"')}</div>
   <div class="grid"><div class="card w2"><div class="viewer" style="min-height:300px"><canvas id="camCv" width="640" height="360"></canvas></div>
     <div class="row" style="margin-top:12px"><button class="btn pri" onclick="camSet(true)">Iniciar cámara</button><button class="btn" onclick="camSet(false)">Detener</button></div>
+    <div class="row wrap" style="margin-top:8px;align-items:center"><span class="prog">Flash:</span>${[["off", "Apagado"], ["auto", "Auto"], ["on", "Encendido"]].map(([k, l]) => `<button class="btn sm${(CAM.flash || "off") === k ? " pri" : ""}" onclick="CAM.flash='${k}';render()">${l}</button>`).join("")}
+      <span class="prog" style="margin-left:10px">Zoom:</span>${[1, 2, 3, 5].map(k => `<button class="btn sm${(CAM.zoom || 1) === k ? " pri" : ""}" onclick="CAM.zoom=${k};render()">${k}×</button>`).join("")}</div>
+    <div class="row wrap" style="margin-top:8px;align-items:center"><span class="prog">Calidad:</span>${[["rapida", "Rápida"], ["alta", "Alta"], ["maxima", "Máxima"]].map(([k, l]) => `<button class="btn sm${(CAM.q || "alta") === k ? " pri" : ""}" onclick="CAM.q='${k}';render()">${l}</button>`).join("")}
+      <button class="btn sm${CAM.hdr ? " pri" : ""}" style="margin-left:10px" onclick="CAM.hdr=!CAM.hdr;render()">HDR</button></div>
     <div class="row" style="margin-top:8px;align-items:center"><span class="prog">Fotos seguidas:</span>${[1, 3, 5, 10].map(k => `<button class="btn sm${(CAM.n || 1) === k ? " pri" : ""}" onclick="CAM.n=${k};render()">${k}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button class="btn" onclick="camPhoto('back')">${ic("cam", 14)} Foto trasera</button><button class="btn" onclick="camPhoto('front')">${ic("cam", 14)} Foto frontal</button></div>
     ${ds.length > 1 ? `<div class="row" style="margin-top:8px"><button class="btn sm" onclick="camPhoto('back',true)">Trasera en todos los teléfonos</button><button class="btn sm" onclick="camPhoto('front',true)">Frontal en todos</button></div>` : ""}
@@ -281,7 +285,8 @@ const photoGallery = () => {
 window.camPhoto = (side, all, n) => {
   n = n || CAM.n || 1;
   const ids = all ? rpcDevs().filter(d => d.platform === "android").map(d => d.id) : [CAM.dev];
-  ids.forEach(id => send({ a: "cmd", id, c: "photo_" + side, arg: String(n) }));
+  const arg = [n, CAM.flash || "off", CAM.zoom || 1, CAM.q || "alta", CAM.hdr ? 1 : 0].join("|");
+  ids.forEach(id => send({ a: "cmd", id, c: "photo_" + side, arg }));
   toast(ids.length > 1 ? `Pidiendo ${n > 1 ? n + " fotos" : "la foto"} a ${ids.length} teléfonos…` : n > 1 ? `Pidiendo ${n} fotos seguidas…` : "Pidiendo la foto…");
 };
 window.camSet = on => { send({ a: "cmd", id: CAM.dev, c: on ? "cam_start" : "cam_stop" }); CAM.on = on; toast(on ? "Pidiendo la cámara al teléfono…" : "Cámara detenida"); };

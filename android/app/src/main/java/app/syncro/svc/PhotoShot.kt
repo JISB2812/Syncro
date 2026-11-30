@@ -10,7 +10,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.ImageFormat
+import android.graphics.SurfaceTexture
 import android.hardware.camera2.*
+import android.hardware.display.DisplayManager
+import android.view.Surface
 import android.media.ImageReader
 import android.os.Environment
 import android.os.Handler
@@ -26,12 +29,31 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** Opciones de una foto. En la red viajan como «flash|zoom|calidad|hdr» (tras el número de fotos). */
+data class PhotoOpts(val flash: String = "off", val zoom: Float = 1f, val quality: String = "alta", val hdr: Boolean = false) {
+    fun encode() = "$flash|$zoom|$quality|${if (hdr) 1 else 0}"
+    /** Tope de megapíxeles según la calidad elegida. */
+    val maxPixels: Long get() = when (quality) { "rapida" -> 8_000_000L; "maxima" -> Long.MAX_VALUE; else -> 20_000_000L }
+    companion object {
+        fun parse(s: String): PhotoOpts {
+            val p = s.split("|")
+            return PhotoOpts(
+                flash = p.getOrNull(0)?.takeIf { it in setOf("off", "auto", "on") } ?: "off",
+                zoom = p.getOrNull(1)?.toFloatOrNull()?.coerceIn(1f, 10f) ?: 1f,
+                quality = p.getOrNull(2)?.takeIf { it in setOf("rapida", "alta", "maxima") } ?: "alta",
+                hdr = p.getOrNull(3) == "1")
+        }
+    }
+}
+
 /**
- * Cámara «caliente»: se abre una sola vez, deja converger exposición y foco con un flujo YUV pequeño y
- * dispara las N fotos seguidas (cada disparo se pide en cuanto llega el anterior). Sin vista previa visible ni notificaciones.
+ * Cámara «caliente»: se abre una sola vez, deja converger exposición y foco con un flujo YUV pequeño (o con el visor
+ * de la pantalla Foto, si hay) y dispara las N fotos seguidas: cada disparo se pide en cuanto llega el anterior.
+ * Con [view] queda abierta mientras se use el visor; sin él se cierra sola 1,5 s después de la última foto.
  */
-class PhotoRig(private val ctx: Context, private val front: Boolean, private val onClosed: (PhotoRig) -> Unit) {
-    class Job(val count: Int, val sink: (Int, Int, ByteArray) -> Unit, val fail: (String) -> Unit)
+class PhotoRig(private val ctx: Context, private val front: Boolean, val quality: String = "alta", private val view: SurfaceTexture? = null,
+               private val onSize: ((Size, Size, Int) -> Unit)? = null, private val onClosed: (PhotoRig) -> Unit = {}) {
+    class Job(val count: Int, val opts: PhotoOpts, val sink: (Int, Int, ByteArray) -> Unit, val fail: (String) -> Unit)
 
     private val th = HandlerThread("photo").apply { start() }
     private val h = Handler(th.looper)
@@ -48,11 +70,24 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, private val
     private var sess: CameraCaptureSession? = null
     private var jr: ImageReader? = null
     private var pr: ImageReader? = null
-    private var orient = 90
+    private var viewSurface: Surface? = null
+    private var sensor = 90
     private var hqNr = false
     private var hqEdge = false
+    private var hasFlash = false
+    private var aeModes = IntArray(0)
+    private var hdrOk = false
+    private var zoomMin = 1f
+    private var zoomMax = 1f
+    @Volatile private var zoom = 1f
+
+    /** Rango de zoom de esta cámara (se conoce al abrirla). */
+    @Volatile var zoomRange: ClosedFloatingPointRange<Float> = 1f..1f; private set
+    @Volatile var flashOk = false; private set
+    @Volatile var hdrSupported = false; private set
+
     private val idleTask = Runnable {
-        val stop = synchronized(lock) { if (cur == null && jobs.isEmpty()) { open = false; true } else false }
+        val stop = synchronized(lock) { if (view == null && cur == null && jobs.isEmpty()) { open = false; true } else false }
         if (stop) shutdown(null)
     }
     private val shotTimeout = Runnable { failAll("La cámara no entregó la foto") }
@@ -66,6 +101,22 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, private val
         return true
     }
 
+    /** Cierra la cámara al terminar lo pendiente (para cambiar de calidad) o de inmediato si [now]. */
+    fun close(now: Boolean = true) { h.post { if (now) shutdown(null) else { synchronized(lock) { if (cur == null && jobs.isEmpty()) open = false }; if (!open) shutdown(null) } } }
+
+    /** Zoom del visor y de las siguientes fotos. */
+    fun setZoom(z: Float) { zoom = z.coerceIn(zoomMin, zoomMax); h.post { startPreview() } }
+
+    private fun rotationDeg(): Int = runCatching {
+        ctx.getSystemService(DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)?.rotation?.times(90) ?: 0
+    }.getOrDefault(0)
+
+    /** Orientación del JPEG según el sensor y cómo está girada la pantalla del equipo. */
+    private fun jpegOrientation(): Int {
+        val dev = when (rotationDeg()) { 90 -> 270; 180 -> 180; 270 -> 90; else -> 0 } // giro horario del equipo respecto a su posición natural
+        return if (front) (sensor - dev + 360) % 360 else (sensor + dev) % 360
+    }
+
     @SuppressLint("MissingPermission")
     private fun openCamera() {
         val cm = ctx.getSystemService(CameraManager::class.java)
@@ -75,20 +126,32 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, private val
         if (ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { failAll("Falta el permiso de cámara de Syncro"); return }
         val ch = cm.getCameraCharacteristics(id)
         val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-        // Máxima resolución razonable (≤ 20 MP): más calidad sin eternizar el envío.
-        val size = map?.getOutputSizes(ImageFormat.JPEG)?.filter { it.width.toLong() * it.height <= 20_000_000L }
+        val cap = PhotoOpts(quality = quality).maxPixels
+        val size = map?.getOutputSizes(ImageFormat.JPEG)?.filter { it.width.toLong() * it.height <= cap }
             ?.maxByOrNull { it.width.toLong() * it.height } ?: Size(1280, 720)
         val ar = size.width.toDouble() / size.height
         val pv = map?.getOutputSizes(ImageFormat.YUV_420_888)?.filter { it.width <= 1280 && it.height <= 960 }
             ?.sortedWith(compareBy({ Math.round(Math.abs(it.width.toDouble() / it.height - ar) * 100) }, { -it.width * it.height }))?.firstOrNull() ?: Size(640, 480)
-        orient = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+        sensor = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         hqNr = ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)?.contains(CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY) == true
         hqEdge = ch.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.contains(CaptureRequest.EDGE_MODE_HIGH_QUALITY) == true
+        hasFlash = ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        aeModes = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_MODES) ?: IntArray(0)
+        hdrOk = ch.get(CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES)?.contains(CaptureRequest.CONTROL_SCENE_MODE_HDR) == true
+        val zr = ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)
+        zoomMin = zr?.lower ?: 1f; zoomMax = minOf(zr?.upper ?: 1f, 10f)
+        zoomRange = 1f..maxOf(1f, zoomMax); flashOk = hasFlash && (aeModes.contains(CaptureRequest.CONTROL_AE_MODE_ON_AUTO_FLASH) || aeModes.contains(CaptureRequest.CONTROL_AE_MODE_ON_ALWAYS_FLASH)); hdrSupported = hdrOk
         val j = ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 3)
         val p = ImageReader.newInstance(pv.width, pv.height, ImageFormat.YUV_420_888, 2)
         jr = j; pr = p
         p.setOnImageAvailableListener({ r -> runCatching { r.acquireLatestImage()?.close() } }, h)
         j.setOnImageAvailableListener({ r -> onJpeg(r) }, h)
+        view?.let { vt ->
+            runCatching { vt.setDefaultBufferSize(pv.width, pv.height); viewSurface = Surface(vt) }
+            // El visor se ve girado según el sensor y la pantalla: se avisa del tamaño ya orientado.
+            val swapped = (sensor + rotationDeg()) % 180 != 0
+            onSize?.invoke(if (swapped) Size(pv.height, pv.width) else pv, pv, rotationDeg())
+        }
         h.postDelayed({ if (dev == null) failAll("La cámara tardó demasiado (¿está en uso por otra app?)") }, 9000)
         runCatching {
             cm.openCamera(id, object : CameraDevice.StateCallback() {
@@ -96,25 +159,13 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, private val
                     if (closed) { runCatching { c.close() }; return }
                     dev = c
                     runCatching {
-                        c.createCaptureSession(listOf(p.surface, j.surface), object : CameraCaptureSession.StateCallback() {
+                        val outs = listOfNotNull(p.surface, j.surface, viewSurface)
+                        c.createCaptureSession(outs, object : CameraCaptureSession.StateCallback() {
                             override fun onConfigured(s: CameraCaptureSession) {
                                 if (closed) { runCatching { s.close() }; return }
                                 sess = s
-                                val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
-                                    addTarget(p.surface); set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
-                                }
-                                runCatching {
-                                    s.setRepeatingRequest(rq.build(), object : CameraCaptureSession.CaptureCallback() {
-                                        override fun onCaptureCompleted(se: CameraCaptureSession, rq2: CaptureRequest, res: TotalCaptureResult) {
-                                            if (ready) return
-                                            val ae = res.get(CaptureResult.CONTROL_AE_STATE); val af = res.get(CaptureResult.CONTROL_AF_STATE)
-                                            val aeOk = ae == null || ae == CaptureResult.CONTROL_AE_STATE_CONVERGED || ae == CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED || ae == CaptureResult.CONTROL_AE_STATE_LOCKED
-                                            val afOk = af == null || (af != CaptureResult.CONTROL_AF_STATE_ACTIVE_SCAN && af != CaptureResult.CONTROL_AF_STATE_PASSIVE_SCAN)
-                                            if (++frames >= 4 && aeOk && afOk) { ready = true; pump() }
-                                        }
-                                    }, h)
-                                    h.postDelayed({ if (!ready) { ready = true; pump() } }, 1500) // tope de espera de AE/AF
-                                }.onFailure { failAll("No se pudo iniciar la cámara") }
+                                startPreview(first = true)
+                                h.postDelayed({ if (!ready) { ready = true; pump() } }, 1500) // tope de espera de AE/AF
                             }
                             override fun onConfigureFailed(s: CameraCaptureSession) { failAll("No se pudo configurar la cámara") }
                         }, h)
@@ -126,28 +177,74 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, private val
         }.onFailure { failAll("No se pudo abrir la cámara") }
     }
 
+    /** (Re)inicia la vista previa continua (también la usa el visor); [first] activa la espera de AE/AF. */
+    private fun startPreview(first: Boolean = false) {
+        val c = dev ?: return; val s = sess ?: return; val p = pr ?: return
+        runCatching {
+            val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+                addTarget(p.surface); viewSurface?.let { addTarget(it) }
+                set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                if (zoomMax > 1f) set(CaptureRequest.CONTROL_ZOOM_RATIO, zoom)
+            }
+            s.setRepeatingRequest(rq.build(), object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(se: CameraCaptureSession, rq2: CaptureRequest, res: TotalCaptureResult) {
+                    if (ready) return
+                    val ae = res.get(CaptureResult.CONTROL_AE_STATE); val af = res.get(CaptureResult.CONTROL_AF_STATE)
+                    val aeOk = ae == null || ae == CaptureResult.CONTROL_AE_STATE_CONVERGED || ae == CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED || ae == CaptureResult.CONTROL_AE_STATE_LOCKED
+                    val afOk = af == null || (af != CaptureResult.CONTROL_AF_STATE_ACTIVE_SCAN && af != CaptureResult.CONTROL_AF_STATE_PASSIVE_SCAN)
+                    if (++frames >= 4 && aeOk && afOk) { ready = true; pump() }
+                }
+            }, h)
+        }.onFailure { if (first) failAll("No se pudo iniciar la cámara") }
+    }
+
     private fun pump() {
         if (closed || !ready) return
         if (cur == null) cur = synchronized(lock) { jobs.removeFirstOrNull() }.also { curIdx = 0 }
         val job = cur
-        if (job == null) { h.removeCallbacks(idleTask); h.postDelayed(idleTask, 1500); return }
+        if (job == null) { h.removeCallbacks(idleTask); if (view == null) h.postDelayed(idleTask, 1500); return }
         h.removeCallbacks(idleTask)
-        if (!inFlight && curIdx < job.count) shoot()
+        if (!inFlight && curIdx < job.count) shoot(job)
     }
 
-    private fun shoot() {
+    private fun shoot(job: Job) {
         val c = dev ?: return; val s = sess ?: return; val r = jr ?: return
         inFlight = true
-        runCatching {
-            val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
-                addTarget(r.surface); set(CaptureRequest.JPEG_ORIENTATION, orient); set(CaptureRequest.JPEG_QUALITY, 96.toByte())
-                set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
-                if (hqNr) set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
-                if (hqEdge) set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+        val o = job.opts
+        if (o.zoom != zoom && zoomMax > 1f) { zoom = o.zoom.coerceIn(zoomMin, zoomMax); startPreview() }
+        val useFlash = o.flash != "off" && flashOk && !(o.hdr && hdrOk)
+        val aeMode = when {
+            useFlash && o.flash == "on" && aeModes.contains(CaptureRequest.CONTROL_AE_MODE_ON_ALWAYS_FLASH) -> CaptureRequest.CONTROL_AE_MODE_ON_ALWAYS_FLASH
+            useFlash && aeModes.contains(CaptureRequest.CONTROL_AE_MODE_ON_AUTO_FLASH) -> CaptureRequest.CONTROL_AE_MODE_ON_AUTO_FLASH
+            else -> CaptureRequest.CONTROL_AE_MODE_ON
+        }
+        fun still() {
+            if (closed) return
+            runCatching {
+                val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
+                    addTarget(r.surface); set(CaptureRequest.JPEG_ORIENTATION, jpegOrientation()); set(CaptureRequest.JPEG_QUALITY, (if (o.quality == "rapida") 90 else 96).toByte())
+                    set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                    set(CaptureRequest.CONTROL_AE_MODE, aeMode)
+                    if (zoomMax > 1f) set(CaptureRequest.CONTROL_ZOOM_RATIO, zoom)
+                    if (o.hdr && hdrOk) { set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_USE_SCENE_MODE); set(CaptureRequest.CONTROL_SCENE_MODE, CaptureRequest.CONTROL_SCENE_MODE_HDR) }
+                    if (hqNr) set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+                    if (hqEdge) set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+                }
+                s.capture(rq.build(), null, h)
+                h.removeCallbacks(shotTimeout); h.postDelayed(shotTimeout, 8000)
+            }.onFailure { failAll("No se pudo capturar") }
+        }
+        if (useFlash && curIdx == 0) {
+            // Con flash se mide la luz antes de disparar (pre-destello), si no la foto sale mal expuesta.
+            runCatching {
+                val pre = c.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+                    pr?.surface?.let { addTarget(it) }; set(CaptureRequest.CONTROL_AE_MODE, aeMode)
+                    set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
+                }
+                s.capture(pre.build(), null, h)
             }
-            s.capture(rq.build(), null, h)
-            h.removeCallbacks(shotTimeout); h.postDelayed(shotTimeout, 8000)
-        }.onFailure { failAll("No se pudo capturar") }
+            h.postDelayed({ still() }, 900)
+        } else still()
     }
 
     private fun onJpeg(rd: ImageReader) {
@@ -170,22 +267,22 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, private val
         val pend = ArrayList<Job>()
         synchronized(lock) { open = false; cur?.let { pend += it }; cur = null; while (jobs.isNotEmpty()) pend += jobs.removeFirst() }
         h.removeCallbacksAndMessages(null)
-        runCatching { sess?.close() }; runCatching { dev?.close() }; runCatching { jr?.close() }; runCatching { pr?.close() }
+        runCatching { sess?.close() }; runCatching { dev?.close() }; runCatching { jr?.close() }; runCatching { pr?.close() }; runCatching { viewSurface?.release() }
         th.quitSafely()
         if (err != null) pend.forEach { runCatching { it.fail(err) } }
         onClosed(this)
     }
 }
 
-/** Utilidades de foto: captura simple/ráfaga para la pantalla local, nombres, miniaturas y guardado. */
+/** Utilidades de foto: captura simple/ráfaga, nombres, miniaturas y guardado. */
 object PhotoShot {
-    /** Una foto con la cámara indicada (pantalla «Foto» local). */
-    fun capture(ctx: Context, front: Boolean, done: (ByteArray?, String) -> Unit) = burst(ctx, front, 1, { _, b -> done(b, "") }, { done(null, it) })
+    /** Una foto con la cámara indicada. */
+    fun capture(ctx: Context, front: Boolean, done: (ByteArray?, String) -> Unit) = burst(ctx, front, 1, PhotoOpts(), { _, b -> done(b, "") }, { done(null, it) })
 
     /** [n] fotos seguidas; [onShot] se llama por cada una en cuanto está lista. */
-    fun burst(ctx: Context, front: Boolean, n: Int, onShot: (Int, ByteArray) -> Unit, onFail: (String) -> Unit) {
-        val rig = PhotoRig(ctx, front) {}
-        rig.add(PhotoRig.Job(n, { i, _, b -> onShot(i, b) }, onFail))
+    fun burst(ctx: Context, front: Boolean, n: Int, opts: PhotoOpts, onShot: (Int, ByteArray) -> Unit, onFail: (String) -> Unit) {
+        val rig = PhotoRig(ctx, front, opts.quality)
+        rig.add(PhotoRig.Job(n, opts, { i, _, b -> onShot(i, b) }, onFail))
     }
 
     /** Miniatura JPEG (≈960 px, orientada según EXIF) para la vista previa instantánea en el otro equipo. */
@@ -205,7 +302,7 @@ object PhotoShot {
     fun fileName(front: Boolean, stamp: String, i: Int, n: Int) =
         "Foto-" + (if (front) "frontal" else "trasera") + "-" + stamp + (if (n > 1) "-" + (i + 1) else "") + ".jpg"
 
-    fun fileName(front: Boolean) = "Foto-" + (if (front) "frontal" else "trasera") + "-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".jpg"
+    fun fileName(front: Boolean) = fileName(front, stamp(), 0, 1)
 
     /** Copia la foto a Descargas/Syncro/Fotos (visible en «Archivos»). Devuelve true si se guardó. */
     fun saveToDownloads(ctx: Context, name: String, jpg: ByteArray): Boolean = runCatching {
@@ -243,25 +340,37 @@ class PhotoService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private val rigs = HashMap<Boolean, PhotoRig>()
+    private val waiting = HashMap<Boolean, MutableList<PhotoRig.Job>>() // peticiones con otra calidad: esperan a que se cierre la cámara abierta
     private val pending = java.util.concurrent.atomic.AtomicInteger(0)
     private val thumbEx = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val sendEx = java.util.concurrent.Executors.newSingleThreadExecutor()
 
-    private fun maybeStop() { synchronized(rigs) { if (rigs.isEmpty() && pending.get() <= 0) stopSelf() } }
+    private fun maybeStop() { synchronized(rigs) { if (rigs.isEmpty() && waiting.isEmpty() && pending.get() <= 0) stopSelf() } }
 
     override fun onDestroy() { thumbEx.shutdown(); sendEx.shutdown(); super.onDestroy() }
+
+    private fun newRig(front: Boolean, quality: String): PhotoRig =
+        PhotoRig(this, front, quality) { rig ->
+            synchronized(rigs) {
+                if (rigs[front] === rig) rigs.remove(front)
+                val w = waiting.remove(front)
+                if (!w.isNullOrEmpty()) { val r = newRig(front, w.first().opts.quality); rigs[front] = r; w.forEach { j -> r.add(j) } }
+            }
+            maybeStop()
+        }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val peer = intent?.getStringExtra("peer") ?: run { stopSelf(); return START_NOT_STICKY }
         val front = intent.getBooleanExtra("front", false)
         val count = intent.getIntExtra("count", 1).coerceIn(1, 10)
+        val opts = PhotoOpts.parse(intent.getStringExtra("opts") ?: "")
         val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(R.drawable.ic_stat).setContentTitle("Syncro").setOngoing(true).build()
         runCatching { startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) }.onFailure { stopSelf(); return START_NOT_STICKY }
         val e = App.engine
         val stamp = PhotoShot.stamp()
         var got = 0
         pending.addAndGet(count)
-        val job = PhotoRig.Job(count, { i, total, jpg ->
+        val job = PhotoRig.Job(count, opts, { i, total, jpg ->
             got++
             val name = PhotoShot.fileName(front, stamp, i, total)
             if (peer.isNotEmpty()) thumbEx.execute { PhotoShot.thumb(jpg)?.let { t -> e.sendPhotoPrev(peer, name, t, i, total) } }
@@ -276,18 +385,20 @@ class PhotoService : Service() {
             pending.addAndGet(-(count - got)); maybeStop()
         })
         synchronized(rigs) {
-            var r = rigs[front]
-            if (r == null || !r.add(job)) {
-                r = PhotoRig(this, front) { rig -> synchronized(rigs) { if (rigs[front] === rig) rigs.remove(front) }; maybeStop() }
-                rigs[front] = r; r.add(job)
+            val r = rigs[front]
+            when {
+                r == null -> { val nr = newRig(front, opts.quality); rigs[front] = nr; nr.add(job) }
+                r.quality == opts.quality && r.add(job) -> {}
+                r.quality != opts.quality -> { waiting.getOrPut(front) { mutableListOf() }.add(job); r.close(now = false) }
+                else -> { val nr = newRig(front, opts.quality); rigs[front] = nr; nr.add(job) }
             }
         }
         return START_NOT_STICKY
     }
 
     companion object {
-        fun start(ctx: Context, peer: String, front: Boolean, count: Int = 1) {
-            runCatching { ctx.startForegroundService(Intent(ctx, PhotoService::class.java).putExtra("peer", peer).putExtra("front", front).putExtra("count", count)) }
+        fun start(ctx: Context, peer: String, front: Boolean, count: Int = 1, opts: String = "") {
+            runCatching { ctx.startForegroundService(Intent(ctx, PhotoService::class.java).putExtra("peer", peer).putExtra("front", front).putExtra("count", count).putExtra("opts", opts)) }
         }
     }
 }

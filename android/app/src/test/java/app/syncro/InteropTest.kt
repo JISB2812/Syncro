@@ -36,7 +36,8 @@ class InteropTest {
         override fun canBeControlled() = controllable
         val photoReqs = ConcurrentLinkedQueue<String>()
         @Volatile var photoCount = 0
-        override fun remotePhoto(front: Boolean, peerId: String, count: Int) { photoCount = count; photoReqs.add(if (front) "front" else "back") }
+        @Volatile var photoOpts = ""
+        override fun remotePhoto(front: Boolean, peerId: String, count: Int, opts: String) { photoCount = count; photoOpts = opts; photoReqs.add(if (front) "front" else "back") }
         override fun startScreenShare(peerId: String, maxW: Int, q: Int, fps: Int, codec: String) {}
         val partDir = java.nio.file.Files.createTempDirectory("part").toFile()
         override fun createIncomingPart(name: String, rel: String, size: Long, key: String): IncomingFile? {
@@ -295,9 +296,10 @@ class InteropTest {
             waitFor(8000, "foto bloqueada") { msgs.any { it.contains("fotos_off") } }
             assertTrue(plat.photoReqs.isEmpty())
             eng.ext.update { it.copy(allowRemotePhoto = true) }
-            ws.send("""{"a":"cmd","id":"$myId","c":"photo_front","arg":"3"}""")
+            ws.send("""{"a":"cmd","id":"$myId","c":"photo_front","arg":"3|auto|2.0|maxima|1"}""")
             waitFor(8000, "foto pedida") { plat.photoReqs.contains("front") }
             assertEquals(3, plat.photoCount) // ráfaga de 3 pedida desde el PC
+            assertEquals("auto|2.0|maxima|1", plat.photoOpts)
             val jpg = ByteArray(120_000) { (it % 199).toByte() }
             assertTrue(eng.sendFile(pc.id, "Foto-frontal-test.jpg", jpg.size.toLong(), ByteArrayInputStream(jpg), "Fotos/Foto-frontal-test.jpg", false, quiet = true))
             waitFor(10000, "foto en el PC") { File(dl, "Fotos/Foto-frontal-test.jpg").let { it.exists() && it.length() == jpg.size.toLong() } }

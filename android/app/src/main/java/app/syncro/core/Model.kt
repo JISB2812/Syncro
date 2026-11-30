@@ -59,8 +59,12 @@ data class EngineState(
     val media: Map<String, MediaInfo> = emptyMap(),
     val controlError: Pair<String, String>? = null,
     val cmdResult: CmdResult? = null,
+    val photoPrev: List<PhotoPrev> = emptyList(),
     val x: ExtData = ExtData(), val activity: List<ActItem> = emptyList(), val controlling: List<String> = emptyList(),
 )
+
+/** Miniatura de una foto pedida a otro equipo que aún se está recibiendo. */
+class PhotoPrev(val name: String, val from: String, val i: Int, val n: Int, val jpg: ByteArray, val ts: Long)
 
 data class CmdResult(val peer: String, val c: String, val ok: Boolean, val reason: String, val ts: Long = System.currentTimeMillis())
 
@@ -120,7 +124,7 @@ interface Platform {
     fun confirm(text: String): Boolean = true
     /** Cámara del teléfono como webcam del otro equipo. */
     fun camera(on: Boolean, peerId: String) {}
-    fun remotePhoto(front: Boolean, peerId: String, count: Int = 1) {}
+    fun remotePhoto(front: Boolean, peerId: String, count: Int = 1, opts: String = "") {}
     /** Graba un video corto (sin notificación) y lo envía solo a quien lo pidió. */
     fun remoteVideo(front: Boolean, secs: Int, peerId: String) {}
 }

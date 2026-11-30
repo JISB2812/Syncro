@@ -302,3 +302,10 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - Ráfaga: pide 1/3/5/10 fotos seguidas (PC: Cámara → «Fotos seguidas»; teléfono: pantalla Foto). La siguiente foto se dispara mientras la anterior se envía; varias peticiones juntas reutilizan la misma cámara abierta.
 - Vista previa instantánea: el teléfono manda una miniatura al PC en cuanto dispara y el PC la muestra mientras llega la foto completa.
 - Calidad: hasta 20 MP, JPEG 96, reducción de ruido y nitidez en alta calidad cuando el teléfono lo soporta.
+
+## 24. Novedades v2.15.0 (Foto)
+- Pantalla Foto con visor en vivo (la cámara queda abierta: la foto sale al instante), flash apagado/auto/encendido, zoom, HDR, calidad Rápida/Alta/Máxima, temporizador y ráfaga 1/3/5/10.
+- «Llegando ahora»: miniaturas de las fotos pedidas a otros teléfonos, dentro de Foto, mientras llega la original.
+- «Historial de fotos»: cuadrícula con las recibidas y las tomadas aquí; toca una para verla a pantalla completa, compartirla, abrirla, copiarla a Descargas o borrarla.
+- Orientación del JPEG corregida según el giro de la pantalla (tablets/horizontal).
+- El panel Cámara del PC también envía flash/zoom/calidad/HDR al pedir fotos.

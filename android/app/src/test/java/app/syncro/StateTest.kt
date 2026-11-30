@@ -36,3 +36,15 @@ class StateTest {
         assertTrue(statePills(dev("{}", true)).isEmpty())
     }
 }
+
+class PhotoOptsTest {
+    @org.junit.Test fun parseAndEncode() {
+        val o = app.syncro.svc.PhotoOpts.parse("auto|2.5|maxima|1")
+        org.junit.Assert.assertEquals("auto", o.flash); org.junit.Assert.assertEquals(2.5f, o.zoom, 0.001f)
+        org.junit.Assert.assertEquals("maxima", o.quality); org.junit.Assert.assertTrue(o.hdr)
+        org.junit.Assert.assertEquals(app.syncro.svc.PhotoOpts(), app.syncro.svc.PhotoOpts.parse("")) // valores por defecto
+        org.junit.Assert.assertEquals("off", app.syncro.svc.PhotoOpts.parse("raro|99|x|0").flash)        // entradas inválidas se ignoran
+        org.junit.Assert.assertEquals(10f, app.syncro.svc.PhotoOpts.parse("off|99").zoom, 0.001f)       // zoom acotado
+        org.junit.Assert.assertEquals(o, app.syncro.svc.PhotoOpts.parse(o.encode()))
+    }
+}

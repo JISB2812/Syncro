@@ -483,7 +483,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
                     c == "photo_back" || c == "photo_front" -> when {
                         !settings.allowControl || !p.allowed("control") -> s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso"))
                         !ext.d.allowRemotePhoto -> { logAct(p.name, "foto bloqueada", c); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "fotos_off")) }
-                        else -> { logAct(p.name, "foto remota", if (c == "photo_front") "frontal" else "trasera"); plat.remotePhoto(c == "photo_front", p.id, m.optString("arg").toIntOrNull()?.coerceIn(1, 10) ?: 1); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true)) }
+                        else -> { logAct(p.name, "foto remota", if (c == "photo_front") "frontal" else "trasera"); plat.remotePhoto(c == "photo_front", p.id, m.optString("arg").substringBefore("|").toIntOrNull()?.coerceIn(1, 10) ?: 1, m.optString("arg").substringAfter("|", "")); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true)) }
                     }
                     c == "video_back" || c == "video_front" -> when {
                         !settings.allowControl || !p.allowed("control") -> s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso"))
@@ -586,6 +586,14 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
                 }
             }
             "in_err" -> _state.update { it.copy(controlError = p.id to m.optString("reason")) }
+            "photo_prev" -> {
+                val nm = m.optString("name")
+                val b = runCatching { java.util.Base64.getDecoder().decode(m.optString("b64")) }.getOrNull()
+                if (b != null && b.size in 1..600_000 && nm.isNotEmpty() && nm.length < 200 && '/' !in nm) {
+                    val now = System.currentTimeMillis()
+                    _state.update { st -> st.copy(photoPrev = (st.photoPrev.filter { it.name != nm && now - it.ts < 180_000 } + PhotoPrev(nm, p.name, m.optInt("i"), m.optInt("n"), b, now)).takeLast(12)) }
+                }
+            }
             "cmd_res" -> _state.update { it.copy(cmdResult = CmdResult(p.id, m.optString("c"), m.optBoolean("ok", true), m.optString("reason"))) }
             "kvm_enter" -> { _state.update { it.copy(kvmFrom = p.id) }; plat.kvmEnter(p.id, m.optString("edge"), m.optDouble("y", 0.5)) }
             "kvm_leave" -> { plat.kvmLeave(); _state.update { it.copy(kvmFrom = null) } }
@@ -927,6 +935,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
         }
         if (r.open && ok) synchronized(handoffs) { handoffs.add(0, Handoff(r.f.displayName, "", s.peer.name, now(), 0, r.f.uri)) }
         plat.fileReceived(r.f, s.peer.name, r.open, ok)
+        if (r.f.quiet) _state.update { st -> st.copy(photoPrev = st.photoPrev.filter { it.name != r.f.displayName }) }
         if (r.f.quiet && ok) toast("Foto recibida de ${s.peer.name}: Descargas/Syncro/Fotos")
     }
 
