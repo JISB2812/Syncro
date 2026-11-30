@@ -83,14 +83,31 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         if (!locked.value) AppLock.touch(this)
     }
 
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        val pp = getSharedPreferences("app", MODE_PRIVATE)
+        if (code == 1 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED && !pp.getBoolean("askedBg", false)) {
+            pp.edit().putBoolean("askedBg", true).apply()
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2)
+        }
+    }
+
     fun unlock() = AppLock.prompt(this, "Desbloquear Syncro") { locked.value = false; AppLock.touch(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         SyncroService.start(this)
+        val need = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+            need += Manifest.permission.POST_NOTIFICATIONS
+        val pp = getSharedPreferences("app", MODE_PRIVATE)
+        if (!pp.getBoolean("askedLoc", false) && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            need += Manifest.permission.ACCESS_FINE_LOCATION; need += Manifest.permission.ACCESS_COARSE_LOCATION
+            pp.edit().putBoolean("askedLoc", true).apply()
+        }
+        if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 1)
         val start = intent?.getStringExtra("route") ?: "home"
         setContent {
             SyncroTheme {

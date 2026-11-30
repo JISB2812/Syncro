@@ -44,10 +44,10 @@ object VideoShot {
         val finished = AtomicBoolean(false)
         fun finish(ok: Boolean, msg: String) {
             if (!finished.compareAndSet(false, true)) return
-            runCatching { if (ok) rec?.stop() }
+            val stopped = if (ok) runCatching { rec?.stop() }.isSuccess else false
             runCatching { rec?.reset(); rec?.release() }
             runCatching { sess?.close() }; runCatching { dev?.close() }; runCatching { th.quitSafely() }
-            if (ok && out.length() > 0) done(out, "") else { runCatching { out.delete() }; done(null, msg) }
+            if (ok && stopped && out.length() > 0) done(out, "") else { runCatching { out.delete() }; done(null, msg) }
         }
         runCatching {
             val profile = if (CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_720P)) CamcorderProfile.QUALITY_720P else CamcorderProfile.QUALITY_480P
@@ -69,6 +69,7 @@ object VideoShot {
             rec = r
             cm.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(c: CameraDevice) {
+                    if (finished.get()) { runCatching { c.close() }; return }
                     dev = c
                     runCatching {
                         c.createCaptureSession(listOf(r.surface), object : CameraCaptureSession.StateCallback() {

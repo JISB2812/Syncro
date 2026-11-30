@@ -15,9 +15,19 @@ object AppGuard {
 
     fun locked(c: Context): Set<String> = prefs(c).getStringSet("pkgs", emptySet()) ?: emptySet()
 
-    fun isLocked(c: Context, pkg: String) = pkg.isNotEmpty() && pkg in locked(c)
+    /** Nunca se bloquea el sistema ni el launcher: provocaría un bucle de «Inicio → bloqueo → Inicio». */
+    fun protectedPkg(c: Context, pkg: String): Boolean {
+        if (pkg == "com.android.systemui" || pkg == c.packageName) return true
+        val home = runCatching {
+            c.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        }.getOrNull()
+        return pkg == home
+    }
+
+    fun isLocked(c: Context, pkg: String) = pkg.isNotEmpty() && pkg in locked(c) && !protectedPkg(c, pkg)
 
     fun setLocked(c: Context, pkg: String, on: Boolean) {
+        if (on && protectedPkg(c, pkg)) return
         val cur = locked(c).toMutableSet()
         if (on) cur.add(pkg) else { cur.remove(pkg); grantedUntil.remove(pkg) }
         prefs(c).edit().putStringSet("pkgs", cur).apply()

@@ -290,3 +290,9 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 
 **Plan: controlar tus equipos sin VPN ni la misma red** (documento, no una función ya activa)
 - Ver la sección «Plan: acceso sin VPN» del documento de arquitectura del proyecto para la propuesta (servidor relay propio + notificaciones push) y sus pasos.
+
+## 22. Novedades v2.13.0
+- Al abrir la app se pide ubicación y, después, «Permitir todo el tiempo» (necesario para «Dónde está» con la pantalla apagada).
+- Apps ocultas: no se pueden bloquear el launcher, SystemUI ni Syncro (evita bucles).
+- Video remoto: mejor limpieza de recursos y descarte de clips corruptos.
+- Límite Android 11+: cámara/micrófono desde segundo plano pueden ser rechazados por el sistema; si falla, abre Syncro una vez.
