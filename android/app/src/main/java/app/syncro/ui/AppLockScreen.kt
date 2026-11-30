@@ -25,10 +25,24 @@ fun AppLockScreen() {
     var q by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { apps = PhoneControl.listApps(ctx) }
 
+    val selfPkg = AppGuard.selfLockable(ctx)
+    var selfLocked by remember { mutableStateOf(selfPkg in locked) }
+
     ScreenColumn("Apps ocultas", "Pide tu huella o PIN antes de abrirlas en este teléfono") {
         SCard {
             Text("No puede ocultar el icono (Android no lo permite sin ser el administrador del equipo), pero bloquea la app: al abrirla, Syncro la manda a Inicio y pide desbloqueo.",
                 style = MaterialTheme.typography.bodySmall, color = s.muted)
+        }
+        SCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (selfLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen, null, tint = if (selfLocked) s.accent else s.muted, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Syncro (este candado)", style = MaterialTheme.typography.bodyMedium)
+                    Text("Para que solo tú puedas abrir Syncro en este teléfono y manejar sus ajustes.", style = MaterialTheme.typography.bodySmall, color = s.muted)
+                }
+                Switch(checked = selfLocked, onCheckedChange = { on -> AppGuard.setLocked(ctx, selfPkg, on); locked = AppGuard.locked(ctx); selfLocked = on })
+            }
         }
         SCard {
             SField(q, { q = it }, "Buscar app…", Modifier.fillMaxWidth())

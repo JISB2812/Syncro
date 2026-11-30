@@ -36,6 +36,7 @@ import app.syncro.App
 import app.syncro.svc.PhotoOpts
 import app.syncro.svc.PhotoRig
 import app.syncro.svc.PhotoShot
+import app.syncro.ui.AppLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -89,7 +90,16 @@ fun PhotoScreen() {
     var vf by remember { mutableStateOf<Triple<android.util.Size, android.util.Size, Int>?>(null) } // (orientado, bruto, giro de pantalla)
     var tick by remember { mutableStateOf(0) }
     var open by remember { mutableStateOf<GPhoto?>(null) }
+    val act = ctx as? androidx.fragment.app.FragmentActivity
     var tab by remember { mutableStateOf(0) }
+    var histUnlocked by remember { mutableStateOf(false) }
+    val histLock = AppLock.histProtected(ctx)
+    fun guardHist(onOk: () -> Unit) {
+        if (!histLock || histUnlocked) { onOk(); return }
+        val a = act ?: run { onOk(); return }
+        if (!AppLock.available(ctx)) { onOk(); return }
+        AppLock.prompt(a, "Ver historial de fotos") { histUnlocked = true; onOk() }
+    }
     var adv by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(0) }
     var maxShown by remember { mutableStateOf(60) }
@@ -217,7 +227,7 @@ fun PhotoScreen() {
     ScreenColumn("Foto", "Cámara en vivo, ráfagas y fotos recibidas") {
         TabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("Cámara") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("Historial (${vis.size})") })
+            Tab(tab == 1, { if (tab == 1) tab = 1 else guardHist { tab = 1 } }, text = { Text("Historial (${vis.size})") })
         }
         Spacer(Modifier.height(10.dp))
 
@@ -336,6 +346,14 @@ fun PhotoScreen() {
                     }
                 }
             }
+        } else if (histLock && !histUnlocked) {
+            SCard {
+                Icon(Icons.Outlined.Fingerprint, null, Modifier.size(32.dp))
+                Spacer(Modifier.height(8.dp))
+                Text("El Historial está protegido con huella o PIN.", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                SBtn("Verificar", icon = Icons.Outlined.Fingerprint, primary = true) { guardHist {} }
+            }
         } else {
             // ---- Historial ----
             val sm = picked
@@ -343,7 +361,7 @@ fun PhotoScreen() {
                 OptRow("Mostrar") { listOf(0 to "Todas", 1 to "Tomadas aquí", 2 to "Recibidas").forEach { (k, l) -> FilterChip(filter == k, { filter = k; maxShown = 60 }, { Text(l) }) } }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SBtn(if (sm == null) "Seleccionar" else "Cancelar", Modifier.weight(1f), small = true, icon = if (sm == null) Icons.Outlined.CheckCircle else Icons.Outlined.Close) { picked = if (sm == null) emptySet() else null }
-                    SBtn("Limpiar historial", Modifier.weight(1f), small = true, icon = Icons.Outlined.DeleteSweep) { clearMode = 0; confirm = true }
+                    SBtn("Limpiar historial", Modifier.weight(1f), small = true, icon = Icons.Outlined.DeleteSweep) { guardHist { clearMode = 0; confirm = true } }
                 }
                 if (cutMine > 0 || cutRecv > 0 || hidden.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
@@ -360,8 +378,8 @@ fun PhotoScreen() {
                                 ctx.startActivity(Intent.createChooser(it0, "Compartir fotos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             }
                         }
-                        SBtn("Quitar (${sm.size})", Modifier.weight(1f), small = true, icon = Icons.Outlined.Delete) {
-                            if (sm.isNotEmpty()) { hidden = hidden + sm.map { it.toString() }; picked = null; saveCuts(); msg = "${sm.size} fotos quitadas de la lista (siguen en la Galería)" }
+SBtn("Quitar (${sm.size})", Modifier.weight(1f), small = true, icon = Icons.Outlined.Delete) {
+                            if (sm.isNotEmpty()) guardHist { hidden = hidden + sm.map { it.toString() }; picked = null; saveCuts(); msg = "${sm.size} fotos quitadas de la lista (siguen en la Galería)" }
                         }
                     }
                 }

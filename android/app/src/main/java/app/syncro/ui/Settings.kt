@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import app.syncro.App
+import app.syncro.svc.Disguise
 import app.syncro.svc.SyncroAccess
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +56,34 @@ fun SettingsScreen() {
         if (tab == "upd") UpdatesCard()
         if (tab == "me") WidgetsCard()
         ExtSettingsCards(tab)
+        if (tab == "priv") SCard {
+            STitle(Icons.Outlined.PhotoLibrary, "Historial de fotos")
+            var onH by remember { mutableStateOf(AppLock.histProtected(ctx)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Pedir huella o PIN", style = MaterialTheme.typography.titleMedium)
+                    Text("Para ver el Historial de fotos o limpiarlo, aunque el teléfono ya esté desbloqueado.", style = MaterialTheme.typography.bodySmall)
+                }
+                SSwitch(onH) { v ->
+                    if (!AppLock.available(ctx)) { e.toast("Primero configura una huella o PIN en el teléfono"); return@SSwitch }
+                    AppLock.setHistProtected(ctx, v); onH = v
+                }
+            }
+        }
+
+        if (tab == "priv") SCard {
+            STitle(Icons.Outlined.VisibilityOff, "Camuflaje del ícono")
+            var onD by remember { mutableStateOf(Disguise.enabled(ctx)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Mostrar como «Herramientas»", style = MaterialTheme.typography.titleMedium)
+                    Text("Cambia el ícono y el nombre en el lanzador, recientes y accesos directos. Ajustes → Apps sigue mostrando «Syncro» (Android no permite ocultar eso sin ser administrador del equipo).",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                SSwitch(onD) { v -> Disguise.set(ctx, v); onD = v; e.toast(if (v) "Icono cambiado a «Herramientas»" else "Icono restablecido a «Syncro»") }
+            }
+        }
+
         if (tab == "conn") SCard {
             STitle(Icons.Outlined.Checklist, "Configuración inicial")
             Check(Icons.Outlined.Notifications, "Notificaciones", "Avisos de archivos, continuidad y vinculación", notifOk) {

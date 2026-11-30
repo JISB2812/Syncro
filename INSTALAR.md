@@ -318,3 +318,8 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 ## 26. Novedades v2.16.1 (Foto)
 - La miniatura de la foto pedida («Llegando ahora») y las fotos de la sesión aparecen en la tarjeta de arriba, justo bajo el botón.
 - «Limpiar historial» ya NO borra fotos del teléfono: solo las quita de la lista (siguen en la Galería). «Volver a mostrar todas» las recupera. La selección múltiple ahora es «Quitar»; borrar de verdad se hace desde el visor («Borrar del teléfono»).
+
+## 27. Novedades v2.17.0 (candado de Syncro, Historial protegido y camuflaje)
+- «Apps ocultas» ahora incluye a Syncro mismo: actívalo y Syncro pedirá huella/PIN cada vez que lo abras, igual que a cualquier otra app bloqueada (no afecta a la pantalla de desbloqueo ni a la lectura rápida del portapapeles).
+- Nuevo «Pedir huella o PIN» para el Historial de fotos (Ajustes → Seguridad y privacidad): protege entrar al Historial y «Limpiar historial» aunque el teléfono ya esté desbloqueado.
+- Nuevo «Camuflaje del ícono» (misma sección): cambia el ícono y el nombre del lanzador a «Herramientas». Ajustes → Apps de Android sigue mostrando «Syncro»: eso no se puede ocultar sin ser administrador del equipo.

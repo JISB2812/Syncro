@@ -80,7 +80,8 @@ class SyncroAccess : AccessibilityService() {
     private var lastLockedPkg = ""
     private fun onEvent(e: AccessibilityEvent) {
         val pkg = e.packageName?.toString() ?: ""
-        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg.isNotEmpty() && pkg != packageName && pkg != lastLockedPkg
+        val selfExempt = pkg == packageName && AppGuard.selfExempt(e.className?.toString() ?: "")
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg.isNotEmpty() && pkg != lastLockedPkg && !selfExempt
             && AppGuard.isLocked(this, pkg) && !AppGuard.isGranted(pkg)) {
             lastLockedPkg = pkg
             performGlobalAction(GLOBAL_ACTION_HOME)

@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	AppVersion = "2.16.1"
-	AppCode = 28
+	AppVersion = "2.17.0"
+	AppCode = 29
 )
 
 // Repositorio público que solo contiene paquetes cifrados y firmados.

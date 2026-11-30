@@ -34,6 +34,10 @@ object AppLock {
     fun touch(c: Context) = prefs(c).edit().putLong("unlocked", System.currentTimeMillis()).apply()
     fun set(c: Context, on: Boolean) = prefs(c).edit().putBoolean("lock", on).putLong("unlocked", System.currentTimeMillis()).apply()
 
+    // Protección extra: pide huella para ver el Historial de fotos o para limpiarlo, aunque Syncro ya esté abierto.
+    fun histProtected(c: Context) = prefs(c).getBoolean("lockHist", false)
+    fun setHistProtected(c: Context, on: Boolean) = prefs(c).edit().putBoolean("lockHist", on).apply()
+
     fun prompt(a: FragmentActivity, title: String, ok: () -> Unit) {
         val p = BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = ok()

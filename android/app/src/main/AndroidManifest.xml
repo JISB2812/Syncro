@@ -56,12 +56,24 @@
 
         <activity android:name=".ui.MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+
+        <!-- El lanzador vive en estos dos alias (no en MainActivity) para poder cambiar ícono/nombre en tiempo de
+             ejecución sin reinstalar: exactamente uno de los dos está activo (ver svc/Disguise.kt). -->
+        <activity-alias android:name=".ui.MainAliasNormal" android:targetActivity=".ui.MainActivity"
+            android:exported="true" android:enabled="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="Syncro">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".ui.MainAliasDisguise" android:targetActivity=".ui.MainActivity"
+            android:exported="true" android:enabled="false" android:icon="@mipmap/ic_launcher_disguise" android:roundIcon="@mipmap/ic_launcher_disguise" android:label="Herramientas">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity android:name=".svc.ShareActivity" android:exported="true"
             android:theme="@style/Theme.Syncro.Dialog" android:label="Syncro"

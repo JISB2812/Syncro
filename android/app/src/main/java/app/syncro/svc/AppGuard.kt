@@ -15,14 +15,23 @@ object AppGuard {
 
     fun locked(c: Context): Set<String> = prefs(c).getStringSet("pkgs", emptySet()) ?: emptySet()
 
-    /** Nunca se bloquea el sistema ni el launcher: provocaría un bucle de «Inicio → bloqueo → Inicio». */
+    /** Nunca se bloquea el sistema ni el launcher: provocaría un bucle de «Inicio → bloqueo → Inicio».
+     *  Syncro sí puede bloquearse a sí mismo (ver [selfLockable]/[selfExempt]); las demás apps nunca quedan excluidas aquí. */
     fun protectedPkg(c: Context, pkg: String): Boolean {
-        if (pkg == "com.android.systemui" || pkg == c.packageName) return true
+        if (pkg == "com.android.systemui") return true
         val home = runCatching {
             c.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         }.getOrNull()
         return pkg == home
     }
+
+    /** ¿Se puede ofrecer el candado de Syncro sobre sí mismo? (aparece aparte en «Apps ocultas», no en la lista general). */
+    fun selfLockable(c: Context) = c.packageName
+
+    /** Pantallas propias que nunca deben disparar el candado (evita bloquearse al mostrar el propio aviso de desbloqueo
+     *  o al leer el portapapeles un instante), aunque Syncro esté en la lista de apps bloqueadas. */
+    fun selfExempt(className: String) = className.endsWith(".AppLockActivity") || className.endsWith(".ClipReadActivity") ||
+        className.endsWith(".CaptureConsentActivity") || className.endsWith(".ShareActivity") || className.contains("CaptureActivity")
 
     fun isLocked(c: Context, pkg: String) = pkg.isNotEmpty() && pkg in locked(c) && !protectedPkg(c, pkg)
 
