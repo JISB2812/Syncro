@@ -236,6 +236,22 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
         return out.map { it to port }
     }
 
+    /** Motivo legible del último intento de conexión fallido (para mostrarlo en pantalla). */
+    @Volatile var lastDialError = ""
+
+    private fun why(t: Throwable): String = when (t) {
+        is java.net.SocketTimeoutException -> "sin respuesta en 4 s (¿el router aísla los equipos del Wi‑Fi? ¿la otra app está dormida?)"
+        is java.net.ConnectException -> if ((t.message ?: "").contains("refused", true)) "rechazó la conexión (Syncro no está abierto o fue detenido en ese equipo)" else "no alcanzable (${t.message})"
+        is java.net.NoRouteToHostException -> "sin ruta: parecen estar en redes distintas"
+        is java.net.UnknownHostException -> "dirección inválida"
+        is javax.net.ssl.SSLException -> "falló la conexión segura (¿versiones muy distintas de Syncro?)"
+        else -> t.message ?: t.javaClass.simpleName
+    }
+
+    /** Conecta o devuelve el motivo del fallo. */
+    private fun dialWhy(host: String, port: Int): Pair<FrameConn?, String> =
+        runCatching { dial(host, port) }.fold({ it to "" }, { null to "$host: ${why(it)}" })
+
     private fun dial(host: String, port: Int): FrameConn {
         val s = id.sslContext.socketFactory.createSocket() as SSLSocket
         s.connect(InetSocketAddress(host, port), 4000)
@@ -428,8 +444,12 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
                 val port = q["p"]?.toIntOrNull() ?: Proto.PORT
                 val addrs = (q["a"] ?: "").split(",").filter { it.isNotBlank() }.sortedBy { if (isTs(it)) 1 else 0 }
                 var c: FrameConn? = null
-                for (a in addrs) { c = runCatching { dial(a, port) }.getOrNull(); if (c != null) break }
-                if (c == null) throw IllegalStateException("No se pudo conectar. ¿Están en la misma red o con Tailscale activo?")
+                val why = ArrayList<String>()
+                for (a in addrs) { val r = dialWhy(a, port); c = r.first; if (c != null) break; why += r.second }
+                if (c == null) {
+                    lastDialError = why.joinToString("\n")
+                    throw IllegalStateException("No se pudo conectar:\n" + (lastDialError.ifBlank { "el código no trae direcciones" }))
+                }
                 if (c.peerFp != fp) { c.close(); throw SecurityException("La huella no coincide con el QR") }
                 done(true, q["n"] ?: "")
                 serve(c, json("t" to "pair_req", "token" to q["t"]))
@@ -440,8 +460,8 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     /** Vinculación por código (equipo detectado o IP). */
     fun pairWithAddr(host: String, port: Int = Proto.PORT, done: (String?) -> Unit) {
         pool.execute {
-            val c = runCatching { dial(host, port) }.getOrNull()
-            if (c == null) { done(null); return@execute }
+            val (c, why) = dialWhy(host, port)
+            if (c == null) { lastDialError = why; logAct("", "Vinculación fallida", why); done(null); return@execute }
             val code = Identity.sas(id.fp, c.peerFp)
             done(code)
             _state.update { it.copy(pairCode = code) }

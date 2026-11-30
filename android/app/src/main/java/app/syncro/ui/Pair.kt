@@ -65,6 +65,16 @@ fun PairScreen() {
             }
         }
         SCard {
+            STitle(Icons.Outlined.Wifi, "Este equipo")
+            val ips = remember { e.localAddrsForTv() }
+            Text(if (ips.isEmpty()) "Sin red: conéctate al Wi‑Fi." else "Tu IP: " + ips.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium)
+            Text("En el otro equipo escribe esta IP en «Por dirección IP». Los dos deben tener Syncro abierto.", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            var left by remember { mutableStateOf(e.pairingLeft()) }
+            if (left > 0) Text("Visible para vincular durante $left s", style = MaterialTheme.typography.bodySmall, color = s.accent)
+            else SBtn("Permitir vincular (3 min)", small = true) { e.openPairing(180); left = e.pairingLeft() }
+        }
+        SCard {
             STitle(Icons.Outlined.WifiFind, "Detectados en tu red")
             if (st.discovered.isEmpty()) EmptyText("Buscando… abre Syncro en el otro equipo, en la misma Wi‑Fi.")
             st.discovered.forEach { d ->
@@ -72,18 +82,18 @@ fun PairScreen() {
                     Icon(if (d.platform == "windows") Icons.Outlined.Computer else Icons.Outlined.PhoneAndroid, null, tint = s.accent)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) { Text(d.name); Text(d.addr, style = MaterialTheme.typography.bodySmall) }
-                    SBtn("Vincular", small = true, primary = true) { e.pairWithAddr(d.addr, d.port) { c -> if (c == null) e.toast("No se pudo conectar") } }
+                    SBtn("Vincular", small = true, primary = true) { e.pairWithAddr(d.addr, d.port) { c -> if (c == null) e.toast("No se pudo conectar — " + e.lastDialError) } }
                 }
             }
         }
         SCard {
-            STitle(Icons.Outlined.Public, "Por dirección IP (Tailscale)")
-            Text("Si no están en la misma red, usa la IP 100.x.x.x de Tailscale del otro equipo.", style = MaterialTheme.typography.bodySmall)
+            STitle(Icons.Outlined.Public, "Por dirección IP")
+            Text("Escribe la IP del otro equipo: la del Wi‑Fi (192.168.x.x / 10.x.x.x, la ves en su pantalla Vincular) o la de Tailscale (100.x.x.x).", style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SField(ip, { ip = it }, "100.101.102.103", Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
-                SBtn("Conectar") { if (ip.isNotBlank()) e.pairWithAddr(ip.trim()) { c -> if (c == null) e.toast("No se pudo conectar") } }
+                SBtn("Conectar") { if (ip.isNotBlank()) e.pairWithAddr(ip.trim()) { c -> if (c == null) e.toast("No se pudo conectar — " + e.lastDialError) } }
             }
         }
     }

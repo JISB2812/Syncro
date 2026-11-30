@@ -323,3 +323,7 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - «Apps ocultas» ahora incluye a Syncro mismo: actívalo y Syncro pedirá huella/PIN cada vez que lo abras, igual que a cualquier otra app bloqueada (no afecta a la pantalla de desbloqueo ni a la lectura rápida del portapapeles).
 - Nuevo «Pedir huella o PIN» para el Historial de fotos (Ajustes → Seguridad y privacidad): protege entrar al Historial y «Limpiar historial» aunque el teléfono ya esté desbloqueado.
 - Nuevo «Camuflaje del ícono» (misma sección): cambia el ícono y el nombre del lanzador a «Herramientas». Ajustes → Apps de Android sigue mostrando «Syncro»: eso no se puede ocultar sin ser administrador del equipo.
+
+## 28. Novedades v2.17.1 (diagnóstico de vinculación)
+- Si falla al vincular (código QR, equipo detectado o IP), el aviso ahora dice la causa por dirección: sin respuesta (router con aislamiento de clientes o app dormida), rechazada (Syncro cerrado en el otro equipo), sin ruta (redes distintas) o fallo de conexión segura.
+- Vincular → «Este equipo» muestra tu IP del Wi‑Fi y el botón «Permitir vincular (3 min)». En el otro equipo escribe esa IP en «Por dirección IP».
