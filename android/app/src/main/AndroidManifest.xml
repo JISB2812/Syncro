@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -27,7 +28,9 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
+    <!-- Sin maxSdkVersion: se usa también para la función «Ubicación» (buscar un equipo), no solo para el escaneo Wi‑Fi antiguo. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -78,6 +81,8 @@
             android:theme="@style/Theme.Syncro.Invisible" android:excludeFromRecents="true"
             android:noHistory="true" android:taskAffinity="app.syncro.clip" android:launchMode="singleInstance" />
 
+        <activity android:name=".svc.AppLockActivity" android:exported="false" android:excludeFromRecents="true"
+            android:theme="@style/Theme.Syncro" android:taskAffinity="" />
         <activity android:name=".svc.CaptureConsentActivity" android:exported="false"
             android:theme="@style/Theme.Syncro.Invisible" android:excludeFromRecents="true"
             android:taskAffinity="app.syncro.capture" />
@@ -90,6 +95,7 @@
 
         <service android:name=".svc.CamService" android:exported="false" android:foregroundServiceType="camera" />
         <service android:name=".svc.PhotoService" android:exported="false" android:foregroundServiceType="camera" />
+        <service android:name=".svc.VideoService" android:exported="false" android:foregroundServiceType="camera|microphone" />
         <service android:name=".svc.CaptureService" android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 

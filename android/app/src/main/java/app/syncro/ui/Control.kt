@@ -28,6 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.syncro.App
 import app.syncro.core.Device
 import app.syncro.core.MediaInfo
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 
 data class Act(val c: String, val label: String, val icon: ImageVector, val confirm: Boolean = false, val danger: Boolean = false)
 
@@ -73,6 +76,7 @@ fun ControlScreen(pid: String, onBack: () -> Unit, go: (String) -> Unit) {
     val e = App.engine
     val st by e.state.collectAsStateWithLifecycle()
     val s = LocalSyn.current
+    val ctx = LocalContext.current
     val d = st.devices.firstOrNull { it.id == pid }
     val stf: (String) -> Pair<String, Boolean>? = { c -> d?.let { cmdState(it, c) } }
     val pc = d?.platform == "windows"
@@ -108,6 +112,27 @@ fun ControlScreen(pid: String, onBack: () -> Unit, go: (String) -> Unit) {
             if (!pc) { Spacer(Modifier.height(8.dp)); ActionGrid(listOf(Act("prev", "Anterior", Icons.Outlined.SkipPrevious), Act("play", "Reproducir / pausa", Icons.Outlined.PlayCircle), Act("next", "Siguiente", Icons.Outlined.SkipNext)), ::run, stf) }
         }
         Section("Sistema", Icons.Outlined.Memory) { ActionGrid(if (pc) PC_SYSTEM else PH_SYSTEM, ::run, stf) }
+        if (!pc) {
+            val sx = d.status?.sx
+            val lat = sx?.optDouble("lat", Double.NaN)?.takeIf { !it.isNaN() }
+            val lon = sx?.optDouble("lon", Double.NaN)?.takeIf { !it.isNaN() }
+            SCard {
+                STitle(Icons.Outlined.MyLocation, "Ubicación")
+                if (lat != null && lon != null) {
+                    val mins = ((System.currentTimeMillis() - sx.optLong("locTs")) / 60_000).coerceAtLeast(0)
+                    Text(if (mins < 1) "Actualizada hace instantes" else "Hace $mins min · precisión ~${sx.optDouble("acc").toInt()} m",
+                        style = MaterialTheme.typography.bodySmall, color = s.muted)
+                } else Text("Sin ubicación todavía. Pide una con “Actualizar”.", style = MaterialTheme.typography.bodySmall, color = s.muted)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SBtn("Actualizar", Modifier.weight(1f), icon = Icons.Outlined.Refresh, primary = lat == null) { e.sendCmd(pid, "locate") }
+                    if (lat != null && lon != null) SBtn("Ver en el mapa", Modifier.weight(1f), icon = Icons.Outlined.Map, primary = true) {
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lon?q=$lat,$lon(${Uri.encode(d.name)})")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            .onFailure { e.toast("No hay una app de mapas instalada") }
+                    }
+                }
+            }
+        }
         AppsSection(pid, st.apps[pid]) { id -> e.sendCmd(pid, "open_app", id); e.toast("Abriendo…") }
         if (pc) WindowsSection(pid, st.wins[pid].orEmpty())
     }

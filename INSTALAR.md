@@ -270,3 +270,23 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - PC (+33): dejar de sonar, hibernar, cerrar sesión, minimizar todo, buscar, ejecutar, proyectar, ajustes rápidos, notificaciones, lupa, grabar pantalla, barra de juegos, captura en el PC, pestañas (nueva/cerrar/reabrir), recargar, atrás/adelante, zoom, buscar en página, guardar, seleccionar todo, rehacer, vaciar papelera, Calculadora, Bloc de notas y accesos a Configuración (Wi‑Fi, Bluetooth, luz nocturna, pantalla, sonido, Windows Update).
 - Teléfono/tablet (+24): encender pantalla, vibrar, volumen máximo, modo silencio/sonido, girar pantalla automático, internet, ubicación, modo avión, NFC, zona Wi‑Fi, ahorro de batería, ajustes de pantalla y sonido, asistente, marcador, temporizadores de 5 y 15 min, alarmas, Maps, Calculadora, Galería, Chrome y Netflix.
 - TV (+15) para rutinas y botones: entrada, HDMI 4, ajustes, subtítulos, idioma de audio, guía, TV en vivo, flechas, OK, Disney+, Prime Video y Spotify.
+
+## 21. Versión 2.12.0 — ubicación, apps ocultas, video sin avisos y 4 temas
+
+**Encontrar un equipo (ubicación)**
+- En el panel de un teléfono o tablet (pestaña Comandos → «Funciones de…», o Comandos → «Dónde está») aparece una tarjeta «Ubicación»: botón «Actualizar» pide una posición (GPS o red) a ese equipo, y «Ver en el mapa» la abre en tu app de mapas.
+- Necesita el permiso de ubicación activo en el equipo consultado y el permiso «Control» del vínculo.
+- No disponible en PC (Windows no expone una ubicación fiable sin hardware GPS).
+
+**Apps ocultas (solo en este teléfono)**
+- Nuevo apartado «Apps ocultas» (en Más → Seguridad y privacidad). Marca qué apps piden tu huella o PIN antes de abrirse.
+- Android no permite esconder el icono de otra app sin ser el «administrador del equipo» (Device Owner), así que Syncro usa su servicio de accesibilidad: detecta cuándo abres una app marcada, te manda a Inicio y pide desbloqueo antes de reabrirla. Necesita la accesibilidad de Syncro activa.
+
+**Grabar video (igual que las fotos: sin avisos)**
+- En Comandos aparecen «Grabar video trasero/frontal» para otro teléfono vinculado: graba un clip corto (8 s) y te lo envía solo a ti, sin notificar al otro equipo — mismo comportamiento que «Tomar foto».
+
+**4 temas nuevos en Personalizar**
+- Océano, Bosque, Lava y Pastel, junto a los 4 ya existentes.
+
+**Plan: controlar tus equipos sin VPN ni la misma red** (documento, no una función ya activa)
+- Ver la sección «Plan: acceso sin VPN» del documento de arquitectura del proyecto para la propuesta (servidor relay propio + notificaciones push) y sus pasos.

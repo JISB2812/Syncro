@@ -1,0 +1,127 @@
+package app.syncro.svc
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.hardware.camera2.*
+import android.media.CamcorderProfile
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import app.syncro.App
+import app.syncro.R
+import java.io.ByteArrayInputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Graba un video corto con la cámara trasera o frontal (Camera2 + MediaRecorder), sin vista previa ni notificaciones. */
+object VideoShot {
+    fun fileName(front: Boolean) = "Video-" + (if (front) "frontal" else "trasera") + "-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".mp4"
+
+    @SuppressLint("MissingPermission")
+    fun capture(ctx: Context, front: Boolean, secs: Int, done: (java.io.File?, String) -> Unit) {
+        val cm = ctx.getSystemService(CameraManager::class.java)
+        val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
+        val id = runCatching { cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrNull()
+        if (id == null) { done(null, if (front) "Este equipo no tiene cámara frontal" else "Este equipo no tiene cámara trasera"); return }
+        if (ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { done(null, "Falta el permiso de cámara de Syncro"); return }
+        val withAudio = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val dur = secs.coerceIn(2, 30)
+        val out = java.io.File(ctx.cacheDir, "clip").apply { mkdirs() }.let { java.io.File(it, "sx_${System.currentTimeMillis()}.mp4") }
+        val th = HandlerThread("video").apply { start() }
+        val h = Handler(th.looper)
+        var dev: CameraDevice? = null
+        var sess: CameraCaptureSession? = null
+        var rec: MediaRecorder? = null
+        val finished = AtomicBoolean(false)
+        fun finish(ok: Boolean, msg: String) {
+            if (!finished.compareAndSet(false, true)) return
+            runCatching { if (ok) rec?.stop() }
+            runCatching { rec?.reset(); rec?.release() }
+            runCatching { sess?.close() }; runCatching { dev?.close() }; runCatching { th.quitSafely() }
+            if (ok && out.length() > 0) done(out, "") else { runCatching { out.delete() }; done(null, msg) }
+        }
+        runCatching {
+            val profile = if (CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_720P)) CamcorderProfile.QUALITY_720P else CamcorderProfile.QUALITY_480P
+            @Suppress("DEPRECATION") val p = CamcorderProfile.get(profile)
+            val r = @Suppress("DEPRECATION") MediaRecorder()
+            r.setOrientationHint(cm.getCameraCharacteristics(id).get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90)
+            if (withAudio) r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setVideoSource(MediaRecorder.VideoSource.SURFACE)
+            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            if (withAudio) r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            r.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
+            r.setVideoEncodingBitRate(p.videoBitRate.coerceAtMost(4_000_000))
+            r.setVideoFrameRate(p.videoFrameRate.coerceAtMost(30))
+            r.setVideoSize(p.videoFrameWidth, p.videoFrameHeight)
+            r.setOutputFile(out.absolutePath)
+            r.setMaxDuration(dur * 1000)
+            r.setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) finish(true, "") }
+            r.prepare()
+            rec = r
+            cm.openCamera(id, object : CameraDevice.StateCallback() {
+                override fun onOpened(c: CameraDevice) {
+                    dev = c
+                    runCatching {
+                        c.createCaptureSession(listOf(r.surface), object : CameraCaptureSession.StateCallback() {
+                            override fun onConfigured(s: CameraCaptureSession) {
+                                sess = s
+                                runCatching {
+                                    val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
+                                        addTarget(r.surface); set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+                                    }
+                                    s.setRepeatingRequest(rq.build(), null, h)
+                                    r.start()
+                                    h.postDelayed({ finish(true, "") }, dur * 1000L + 500)
+                                }.onFailure { finish(false, "No se pudo iniciar la grabación") }
+                            }
+                            override fun onConfigureFailed(s: CameraCaptureSession) { finish(false, "No se pudo configurar la cámara") }
+                        }, h)
+                    }.onFailure { finish(false, "No se pudo configurar la cámara") }
+                }
+                override fun onDisconnected(c: CameraDevice) { finish(false, "La cámara se desconectó") }
+                override fun onError(c: CameraDevice, e: Int) { finish(false, "Error de cámara ($e)") }
+            }, h)
+        }.onFailure { finish(false, "No se pudo abrir la cámara") }
+        h.postDelayed({ if (!finished.get()) finish(false, "La cámara tardó demasiado") }, dur * 1000L + 9000)
+    }
+}
+
+/** Video pedido desde otro equipo: servicio mínimo y silencioso, igual que las fotos (solo avisa a quien lo pidió). */
+class VideoService : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val peer = intent?.getStringExtra("peer") ?: run { stopSelf(); return START_NOT_STICKY }
+        val front = intent.getBooleanExtra("front", false)
+        val secs = intent.getIntExtra("secs", 8)
+        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(R.drawable.ic_stat).setContentTitle("Syncro").setOngoing(true).build()
+        runCatching { startForeground(6, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) }.onFailure { stopSelf(); return START_NOT_STICKY }
+        VideoShot.capture(this, front, secs) { file, err ->
+            val e = App.engine
+            if (file == null) { e.toast("Video remoto: $err"); stopSelf() }
+            else Thread {
+                val name = VideoShot.fileName(front)
+                if (peer.isEmpty()) e.toast("Video guardado")
+                else e.sendFile(peer, name, file.length(), file.inputStream(), "Videos/$name", false, quiet = true)
+                runCatching { file.delete() }
+                stopSelf()
+            }.start()
+        }
+        return START_NOT_STICKY
+    }
+
+    companion object {
+        fun start(ctx: Context, peer: String, front: Boolean, secs: Int = 8) {
+            runCatching { ctx.startForegroundService(Intent(ctx, VideoService::class.java).putExtra("peer", peer).putExtra("front", front).putExtra("secs", secs)) }
+        }
+    }
+}

@@ -152,6 +152,7 @@ class AndroidPlatform(private val ctx: Context) : Platform {
     override fun canBeControlled() = SyncroAccess.instance != null
 
     override fun remotePhoto(front: Boolean, peerId: String) { PhotoService.start(ctx, peerId, front) }
+    override fun remoteVideo(front: Boolean, secs: Int, peerId: String) { VideoService.start(ctx, peerId, front, secs) }
     override fun camera(on: Boolean, peerId: String) { if (on) CamService.start(ctx, peerId) else CamService.stop(ctx) }
     override fun rpc(op: String, a: JSONObject): Any? = AndroidRpc.call(ctx, op, a)
     override fun wifiName(): String = runCatching {

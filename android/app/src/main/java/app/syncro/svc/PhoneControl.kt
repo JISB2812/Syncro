@@ -1,5 +1,6 @@
 package app.syncro.svc
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -92,6 +93,7 @@ object PhoneControl {
                     }
                 }
                 "location" -> open(ctx, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                "locate" -> locate(ctx)
                 "airplane" -> open(ctx, Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
                 "nfc" -> open(ctx, Intent(Settings.ACTION_NFC_SETTINGS))
                 "hotspot" -> open(ctx, Intent(Settings.ACTION_WIRELESS_SETTINGS))
@@ -123,6 +125,39 @@ object PhoneControl {
         } catch (e: Exception) {
             "fallo"
         }
+    }
+
+    // ---------- ubicación (para «Encontrar mis equipos») ----------
+    @Volatile private var lastLat: Double? = null
+    @Volatile private var lastLon: Double? = null
+    @Volatile private var lastAcc: Float = 0f
+    @Volatile private var lastLocTs: Long = 0
+
+    /** Pide una posición fresca (GPS o red) con tiempo límite; actualiza lastLat/lastLon y reenvía el estado. */
+    private fun locate(ctx: Context): String {
+        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            return "ubicacion"
+        val lm = ctx.getSystemService(android.location.LocationManager::class.java) ?: return "ubicacion"
+        val providers = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.PASSIVE_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        if (providers.isEmpty()) return "ubicacion_apagada"
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var got: android.location.Location? = null
+        val cb = object : android.location.LocationListener {
+            override fun onLocationChanged(l: android.location.Location) { got = l; latch.countDown() }
+        }
+        runCatching {
+            // última posición conocida como respaldo inmediato
+            providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let { got = it }
+            providers.forEach { lm.requestLocationUpdates(it, 0L, 0f, cb, main.looper) }
+        }
+        latch.await(8, java.util.concurrent.TimeUnit.SECONDS)
+        runCatching { lm.removeUpdates(cb) }
+        val l = got ?: return "ubicacion_sin_señal"
+        lastLat = l.latitude; lastLon = l.longitude; lastAcc = l.accuracy; lastLocTs = System.currentTimeMillis()
+        runCatching { app.syncro.App.engine.broadcastStatus() }
+        return ""
     }
 
     private fun fix(ctx: Context, i: Intent, title: String, text: String): String {
@@ -193,6 +228,7 @@ object PhoneControl {
         runCatching { o.put("screen", ctx.getSystemService(android.os.PowerManager::class.java).isInteractive) }
         runCatching { o.put("locked", ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) }
         runCatching { controller(ctx)?.playbackState?.state?.let { o.put("play", it == PlaybackState.STATE_PLAYING) } }
+        if (lastLat != null && lastLon != null) { o.put("lat", lastLat); o.put("lon", lastLon); o.put("acc", lastAcc); o.put("locTs", lastLocTs) }
         return o
     }
 

@@ -77,9 +77,16 @@ class SyncroAccess : AccessibilityService() {
     // Cualquier excepción aquí cerraría el proceso y Android desactivaría la accesibilidad: nunca se deja escapar.
     override fun onAccessibilityEvent(e: AccessibilityEvent) { try { onEvent(e) } catch (_: Throwable) { } }
 
+    private var lastLockedPkg = ""
     private fun onEvent(e: AccessibilityEvent) {
-        if (!App.engine.settings.clipSync) return
         val pkg = e.packageName?.toString() ?: ""
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg.isNotEmpty() && pkg != packageName && pkg != lastLockedPkg
+            && AppGuard.isLocked(this, pkg) && !AppGuard.isGranted(pkg)) {
+            lastLockedPkg = pkg
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            main.postDelayed({ runCatching { AppLockActivity.start(this, pkg) } }, 200)
+        } else if (pkg != lastLockedPkg) lastLockedPkg = ""
+        if (!App.engine.settings.clipSync) return
         if (pkg == packageName) return
         val text = (e.text.joinToString(" ") + " " + (e.contentDescription ?: "")).trim()
         if (text.isEmpty()) return

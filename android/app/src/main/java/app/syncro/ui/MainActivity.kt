@@ -47,6 +47,7 @@ val DESTS = listOf(
     Dest("later", "Leer después", Icons.Outlined.BookmarkBorder), Dest("pad", "Mando", Icons.Outlined.Slideshow), Dest("voice", "Voz y búsqueda", Icons.Outlined.Mic),
     Dest("security", "Seguridad", Icons.Outlined.Security), Dest("activity", "Actividad", Icons.Outlined.History), Dest("diag", "Diagnóstico", Icons.Outlined.HealthAndSafety), Dest("photo", "Foto", Icons.Outlined.PhotoCamera), Dest("tv", "Televisor", Icons.Outlined.Tv), Dest("tvr", "Control TV", Icons.Outlined.SettingsRemote), Dest("sync", "Sincronizar", Icons.Outlined.FolderShared), Dest("pair", "Vincular", Icons.Outlined.QrCodeScanner),
     Dest("style", "Personalizar", Icons.Outlined.Palette), Dest("settings", "Ajustes", Icons.Outlined.Settings),
+    Dest("applock", "Apps ocultas", Icons.Outlined.VisibilityOff),
 )
 val BOTTOM = listOf("home", "cmds", "devices", "files", "more")
 
@@ -55,7 +56,8 @@ val NAV_GROUPS: List<Pair<String, List<String>>> = listOf(
     "Compartir" to listOf("sync", "clip", "notifs", "cont", "later", "fs", "gallery"),
     "Controlar" to listOf("tvr", "remote", "pad", "photo", "tv", "voice"),
     "Automatizar" to listOf("routines"),
-    "Equipos y seguridad" to listOf("security", "pair", "health", "activity", "diag"),
+    "Equipos y conexión" to listOf("pair", "health", "activity", "diag"),
+    "Seguridad y privacidad" to listOf("security", "applock"),
     "Aplicación" to listOf("style", "settings"),
 )
 val NAV_HINT = mapOf(
@@ -65,6 +67,7 @@ val NAV_HINT = mapOf(
     "voice" to "Órdenes por voz y búsqueda", "routines" to "Acciones automáticas y disparadores",
     "security" to "Quién puede conectarse, permisos y revocar", "pair" to "Añadir un equipo nuevo", "health" to "Batería, espacio y estado", "activity" to "Quién hizo qué en tus equipos",
     "diag" to "Revisar la conexión", "style" to "Temas, colores y widgets", "settings" to "Permisos, privacidad y actualizaciones",
+    "applock" to "Pide huella o PIN para abrir ciertas apps en este teléfono",
 )
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
@@ -216,6 +219,7 @@ fun AppShell(start: String) {
                     "pair" -> PairScreen()
                     "style" -> CustomizeScreen()
                     "settings" -> SettingsScreen()
+                    "applock" -> AppLockScreen()
                     else -> MoreScreen(go)
                 }
             }

@@ -56,6 +56,11 @@ val PRESETS = linkedMapOf(
     "grafito" to Palette("Grafito", c("#F4F4F2"), c("#FFFFFF"), c("#EEEEEC"), c("#DDDDDA"), c("#111111"), c("#6B6B68"), c("#111111"), c("#6B6B68"), c("#FFFFFF"), 12, "sans", "solid"),
     "terminal" to Palette("Terminal", c("#050505"), c("#0D0D0D"), c("#161616"), c("#262626"), c("#D9D9D9"), c("#7A7A7A"), c("#B6F23A"), c("#5EEAD4"), c("#050505"), 6, "mono", "grid"),
     "arena" to Palette("Arena", c("#FBF3EA"), c("#FFFFFF"), c("#F5E9DC"), c("#EAD9C6"), c("#3B2A22"), c("#8A7363"), c("#E0674A"), c("#F2A65A"), c("#FFFFFF"), 22, "rounded", "dots"),
+    // v2.12: 4 temas nuevos
+    "oceano" to Palette("Océano", c("#071A24"), c("#0D2733"), c("#123342"), c("#1C4458"), c("#E3F2F7"), c("#7FA8B8"), c("#2DD4BF"), c("#38BDF8"), c("#071A24"), 16, "sans", "glow"),
+    "bosque" to Palette("Bosque", c("#0E1A10"), c("#152516"), c("#1D331F"), c("#2A4A2D"), c("#E7F3E6"), c("#8CAE8E"), c("#84CC16"), c("#34D399"), c("#0E1A10"), 14, "rounded", "solid"),
+    "lava" to Palette("Lava", c("#1A0C08"), c("#24120C"), c("#331A11"), c("#4A2718"), c("#FBEAE3"), c("#B98F80"), c("#F97316"), c("#EF4444"), c("#1A0C08"), 10, "sans", "grid"),
+    "pastel" to Palette("Pastel", c("#FDF6FB"), c("#FFFFFF"), c("#FBEAF6"), c("#F3D9EC"), c("#4A2B40"), c("#9C7E93"), c("#F472B6"), c("#A78BFA"), c("#FFFFFF"), 24, "rounded", "dots"),
 )
 
 val COLOR_KEYS = listOf("bg" to "Fondo", "surface" to "Tarjetas", "surface2" to "Controles", "line" to "Bordes", "text" to "Texto",

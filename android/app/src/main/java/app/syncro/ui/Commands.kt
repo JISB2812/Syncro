@@ -90,6 +90,9 @@ val PHONE_CMDS = listOf(
     Cmd("Marcador", Icons.Outlined.Dialpad, "dialer"), Cmd("Temporizador 5 min", Icons.Outlined.Timer, "timer", "300"), Cmd("Temporizador 15 min", Icons.Outlined.Timer, "timer", "900"),
     Cmd("Alarmas", Icons.Outlined.Alarm, "alarms"), Cmd("Maps", Icons.Outlined.Map, "open_app_name", "Maps"), Cmd("Calculadora", Icons.Outlined.Calculate, "open_app_name", "Calcul"),
     Cmd("Galería / Fotos", Icons.Outlined.PhotoLibrary, "open_app_name", "Fotos"), Cmd("Chrome", Icons.Outlined.Public, "open_app_name", "Chrome"), Cmd("Netflix", Icons.Outlined.Movie, "open_app_name", "Netflix"),
+    // v2.12: más funciones
+    Cmd("Dónde está", Icons.Outlined.MyLocation, "locate"),
+    Cmd("Grabar video trasero", Icons.Outlined.Videocam, "video_back", "8"), Cmd("Grabar video frontal", Icons.Outlined.Videocam, "video_front", "8"),
 )
 
 /** Estado legible de una función según el último estado recibido del equipo: (texto, ¿activa?). null si no se conoce. */

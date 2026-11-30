@@ -485,6 +485,15 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
                         !ext.d.allowRemotePhoto -> { logAct(p.name, "foto bloqueada", c); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "fotos_off")) }
                         else -> { logAct(p.name, "foto remota", if (c == "photo_front") "frontal" else "trasera"); plat.remotePhoto(c == "photo_front", p.id); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true)) }
                     }
+                    c == "video_back" || c == "video_front" -> when {
+                        !settings.allowControl || !p.allowed("control") -> s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso"))
+                        !ext.d.allowRemotePhoto -> { logAct(p.name, "video bloqueado", c); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "fotos_off")) }
+                        else -> {
+                            logAct(p.name, "video remoto", if (c == "video_front") "frontal" else "trasera")
+                            plat.remoteVideo(c == "video_front", m.optString("arg").toIntOrNull() ?: 8, p.id)
+                            s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true))
+                        }
+                    }
                     c == "cam_start" || c == "cam_stop" -> if (settings.allowControl && p.allowed("control")) { logAct(p.name, "cámara", c); plat.camera(c == "cam_start", p.id); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to true)) } else s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso"))
                     !settings.allowControl || !p.allowed("control") -> { inputError(s, "permiso"); logAct(p.name, "denegado", c); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "permiso")) }
                     c in SENSITIVE && ext.d.confirmSensitive -> { logAct(p.name, "rechazado", c); s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to "rechazado")) }

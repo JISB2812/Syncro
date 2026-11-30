@@ -273,6 +273,10 @@ fun reasonInfo(reason: String, name: String): Pair<String, Pair<String, String>?
     reason == "admin" -> "Windows bloquea el control de ventanas de administrador. En el PC: Syncro → Ajustes → “Reiniciar como admin”." to null
     reason == "seguro" -> "El PC muestra la pantalla de bloqueo o un aviso de Windows (UAC). Windows no permite controlarlo así." to null
     reason.startsWith("app:") -> "No se encontró la app “${reason.removePrefix("app:")}” en $name." to null
+    reason == "fotos_off" -> "$name tiene desactivado “Permitir fotos remotas” en Ajustes → Privacidad." to null
+    reason == "ubicacion" -> "$name no tiene permiso de ubicación para Syncro." to null
+    reason == "ubicacion_apagada" -> "$name tiene la ubicación del sistema apagada." to ("Activarla allí" to "location")
+    reason == "ubicacion_sin_señal" -> "$name no consiguió una posición (prueba cerca de una ventana o al aire libre)." to null
     else -> "$name no pudo ejecutar la acción ($reason)." to null
 }
 
