@@ -327,3 +327,6 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 ## 28. Novedades v2.17.1 (diagnóstico de vinculación)
 - Si falla al vincular (código QR, equipo detectado o IP), el aviso ahora dice la causa por dirección: sin respuesta (router con aislamiento de clientes o app dormida), rechazada (Syncro cerrado en el otro equipo), sin ruta (redes distintas) o fallo de conexión segura.
 - Vincular → «Este equipo» muestra tu IP del Wi‑Fi y el botón «Permitir vincular (3 min)». En el otro equipo escribe esa IP en «Por dirección IP».
+
+## 29. Novedades v2.17.2
+- El motivo del fallo al vincular queda escrito en una tarjeta en la pantalla Vincular (no solo en un aviso que desaparece) y reconoce ECONNREFUSED, EHOSTUNREACH, ENETUNREACH y tiempo agotado.

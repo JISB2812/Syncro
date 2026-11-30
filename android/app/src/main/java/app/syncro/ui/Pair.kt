@@ -37,13 +37,18 @@ fun PairScreen() {
     var busy by remember { mutableStateOf<String?>(null) }
     var showQr by remember { mutableStateOf<Bitmap?>(null) }
     var ip by remember { mutableStateOf("") }
+    var failMsg by remember { mutableStateOf("") }
     val scan = rememberLauncherForActivityResultCompat(ScanContract()) { r ->
         val c = r.contents ?: return@rememberLauncherForActivityResultCompat
         if (!c.startsWith("syncro://pair")) { e.toast("Ese código no es de Syncro"); return@rememberLauncherForActivityResultCompat }
         busy = "Conectando…"
-        e.pairWithUri(c) { ok, msg -> busy = null; if (!ok) e.toast(msg) else e.toast("Vinculando con $msg…") }
+        e.pairWithUri(c) { ok, msg -> busy = null; if (!ok) { failMsg = msg; e.toast("No se pudo conectar") } else { failMsg = ""; e.toast("Vinculando con $msg…") } }
     }
     ScreenColumn("Vincular", "Conecta un equipo en segundos") {
+        if (failMsg.isNotBlank()) SCard {
+            STitle(Icons.Outlined.ErrorOutline, "No se pudo conectar")
+            Text(failMsg, style = MaterialTheme.typography.bodyMedium)
+        }
         SCard {
             STitle(Icons.Outlined.QrCodeScanner, "Escanear código QR")
             Text("En el PC abre Syncro → Vincular → Mostrar código. En otra tablet o teléfono, usa “Mostrar mi código”.", style = MaterialTheme.typography.bodySmall)
@@ -82,7 +87,7 @@ fun PairScreen() {
                     Icon(if (d.platform == "windows") Icons.Outlined.Computer else Icons.Outlined.PhoneAndroid, null, tint = s.accent)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) { Text(d.name); Text(d.addr, style = MaterialTheme.typography.bodySmall) }
-                    SBtn("Vincular", small = true, primary = true) { e.pairWithAddr(d.addr, d.port) { c -> if (c == null) e.toast("No se pudo conectar — " + e.lastDialError) } }
+                    SBtn("Vincular", small = true, primary = true) { e.pairWithAddr(d.addr, d.port) { c -> if (c == null) { failMsg = e.lastDialError; e.toast("No se pudo conectar") } } }
                 }
             }
         }
@@ -93,7 +98,7 @@ fun PairScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SField(ip, { ip = it }, "100.101.102.103", Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
-                SBtn("Conectar") { if (ip.isNotBlank()) e.pairWithAddr(ip.trim()) { c -> if (c == null) e.toast("No se pudo conectar — " + e.lastDialError) } }
+                SBtn("Conectar") { if (ip.isNotBlank()) e.pairWithAddr(ip.trim()) { c -> if (c == null) { failMsg = e.lastDialError; e.toast("No se pudo conectar") } } }
             }
         }
     }

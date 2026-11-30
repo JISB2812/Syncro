@@ -239,13 +239,17 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     /** Motivo legible del último intento de conexión fallido (para mostrarlo en pantalla). */
     @Volatile var lastDialError = ""
 
-    private fun why(t: Throwable): String = when (t) {
-        is java.net.SocketTimeoutException -> "sin respuesta en 4 s (¿el router aísla los equipos del Wi‑Fi? ¿la otra app está dormida?)"
-        is java.net.ConnectException -> if ((t.message ?: "").contains("refused", true)) "rechazó la conexión (Syncro no está abierto o fue detenido en ese equipo)" else "no alcanzable (${t.message})"
-        is java.net.NoRouteToHostException -> "sin ruta: parecen estar en redes distintas"
-        is java.net.UnknownHostException -> "dirección inválida"
-        is javax.net.ssl.SSLException -> "falló la conexión segura (¿versiones muy distintas de Syncro?)"
-        else -> t.message ?: t.javaClass.simpleName
+    private fun why(t: Throwable): String {
+        val m = t.message ?: ""
+        return when {
+            m.contains("ECONNREFUSED") || m.contains("refused", true) -> "el otro equipo rechazó la conexión: Syncro no está abierto o fue detenido ahí (ábrelo y desactiva el ahorro de batería para Syncro)"
+            m.contains("EHOSTUNREACH") || m.contains("No route to host", true) || t is java.net.NoRouteToHostException -> "sin ruta hasta ese equipo: el router no deja que los equipos se vean entre sí (aislamiento de clientes/AP isolation) o están en redes distintas"
+            m.contains("ENETUNREACH") -> "red inalcanzable: revisa que ambos usen el mismo Wi‑Fi (no datos móviles ni VPN)"
+            m.contains("ETIMEDOUT") || t is java.net.SocketTimeoutException || m.contains("after 4000ms") -> "sin respuesta en 4 s: el equipo está dormido o el router bloquea la conexión entre equipos (aislamiento de clientes). Abre Syncro en el otro equipo"
+            t is java.net.UnknownHostException -> "dirección inválida"
+            t is javax.net.ssl.SSLException -> "falló la conexión segura (¿versiones muy distintas de Syncro?)"
+            else -> m.ifBlank { t.javaClass.simpleName }
+        }
     }
 
     /** Conecta o devuelve el motivo del fallo. */
