@@ -665,6 +665,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     }
     fun clearControlError() { _state.update { it.copy(controlError = null) } }
     fun clearCmdResult() { _state.update { it.copy(cmdResult = null) } }
+    fun clearPhotoPrev() { _state.update { it.copy(photoPrev = emptyList()) } }
 
     fun sendCmd(pid: String, c: String, arg: String = ""): Boolean { val s = session(pid) ?: return false; async { s.c.send(json("t" to "cmd", "c" to c, "arg" to arg)) }; return true }
     /** Pregunta a los PC vinculados si tienen una versión más nueva de la app. */

@@ -309,3 +309,8 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - «Historial de fotos»: cuadrícula con las recibidas y las tomadas aquí; toca una para verla a pantalla completa, compartirla, abrirla, copiarla a Descargas o borrarla.
 - Orientación del JPEG corregida según el giro de la pantalla (tablets/horizontal).
 - El panel Cámara del PC también envía flash/zoom/calidad/HDR al pedir fotos.
+
+## 25. Novedades v2.16.0 (Foto reordenada + limpiar historial)
+- Pantalla Foto en dos pestañas: «Cámara» (visor, disparador, teléfono/cámara, flash, temporizador, ráfaga; calidad/zoom/HDR en un bloque plegable) e «Historial».
+- Historial: filtro Todas/Tomadas aquí/Recibidas, selección múltiple (mantén pulsada una foto), compartir y borrar varias.
+- «Limpiar historial»: borra todas, solo recibidas, solo tomadas aquí o las de más de 7 días, con cuenta previa y confirmación. También vacía «Llegando ahora». Solo afecta a este teléfono.

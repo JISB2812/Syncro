@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,15 +52,24 @@ fun loadPhotoHistory(ctx: Context, limit: Int = 90): List<GPhoto> {
     return out.filter { it.mine || it.name !in mineNames }.sortedByDescending { it.ts }.take(limit)
 }
 
-/** Miniatura cuadrada de una foto del historial. */
+/** Borra fotos del historial (solo las que creó Syncro, así no pide permiso). Devuelve cuántas se borraron. */
+fun deletePhotos(ctx: Context, list: List<GPhoto>): Int =
+    list.count { runCatching { ctx.contentResolver.delete(it.uri, null, null) > 0 }.getOrDefault(false) }
+
+/** Miniatura cuadrada de una foto del historial; `marked` dibuja la marca de selección. */
 @Composable
-fun UriThumb(uri: Uri, modifier: Modifier = Modifier) {
+fun UriThumb(uri: Uri, modifier: Modifier = Modifier, marked: Boolean? = null) {
     val ctx = LocalContext.current
     val bmp by produceState<ImageBitmap?>(null, uri) {
         value = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.loadThumbnail(uri, android.util.Size(360, 360), null).asImageBitmap() }.getOrNull() }
     }
     Box(modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
         bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        if (marked != null) {
+            if (marked) Box(Modifier.fillMaxSize().background(Color(0x66000000)))
+            Icon(if (marked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null,
+                Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(6.dp).size(22.dp), tint = Color.White)
+        }
     }
 }
 
