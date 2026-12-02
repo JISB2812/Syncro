@@ -120,7 +120,14 @@ object HomeExtras {
         val keys = listOf("power" to "⏻ Encender", "home" to "Inicio", "back" to "Atrás", "vol_down" to "Vol −", "mute" to "Silencio", "vol_up" to "Vol +",
             "left" to "◀", "ok" to "OK", "right" to "▶", "up" to "▲", "play_pause" to "⏯", "down" to "▼")
         Grid(keys) { (k, l), m -> Tile(l, m, primary = k == "ok") { if (k == "power" && !v.online && v.dev.mac.isNotEmpty()) Tv.wake(id) else Tv.send(id, "key", k) } }
-        Spacer(Modifier.height(6.dp)); SBtn("Mando completo", small = true) { go("tv") }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SBtn("Mando completo", small = true) { go("tvr:$id") }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            if (app.syncro.svc.TvShortcut.canPin(ctx)) SBtn("Fijar en Inicio", small = true, icon = Icons.Outlined.AddToHomeScreen) {
+                if (!app.syncro.svc.TvShortcut.pin(ctx)) App.engine.toast("Tu launcher no admite accesos directos fijados")
+            }
+        }
     }
 
     /** Accesos directos a secciones elegidas en ⚙ (opt = lista separada por comas). */

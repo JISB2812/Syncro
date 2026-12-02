@@ -32,8 +32,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Opciones de una foto. En la red viajan como «flash|zoom|calidad|hdr» (tras el número de fotos). */
 data class PhotoOpts(val flash: String = "off", val zoom: Float = 1f, val quality: String = "alta", val hdr: Boolean = false) {
     fun encode() = "$flash|$zoom|$quality|${if (hdr) 1 else 0}"
-    /** Tope de megapíxeles según la calidad elegida. */
-    val maxPixels: Long get() = when (quality) { "rapida" -> 8_000_000L; "maxima" -> Long.MAX_VALUE; else -> 20_000_000L }
+    /** Tope de megapíxeles según la calidad elegida. «Alta» ya casi no recorta: solo sensores de más de 32 MP
+     *  (habituales en teléfonos con óptica Leica/50 MP) se benefician de pasar a «Máxima» para su resolución nativa. */
+    val maxPixels: Long get() = when (quality) { "rapida" -> 12_000_000L; "maxima" -> Long.MAX_VALUE; else -> 32_000_000L }
     companion object {
         fun parse(s: String): PhotoOpts {
             val p = s.split("|")
@@ -74,6 +75,8 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
     private var sensor = 90
     private var hqNr = false
     private var hqEdge = false
+    private var hqAberration = false
+    private var hqTonemap = false
     private var hasFlash = false
     private var aeModes = IntArray(0)
     private var hdrOk = false
@@ -135,6 +138,8 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
         sensor = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         hqNr = ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)?.contains(CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY) == true
         hqEdge = ch.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.contains(CaptureRequest.EDGE_MODE_HIGH_QUALITY) == true
+        hqAberration = ch.get(CameraCharacteristics.COLOR_CORRECTION_AVAILABLE_ABERRATION_MODES)?.contains(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY) == true
+        hqTonemap = ch.get(CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES)?.contains(CaptureRequest.TONEMAP_MODE_HIGH_QUALITY) == true
         hasFlash = ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
         aeModes = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_MODES) ?: IntArray(0)
         hdrOk = ch.get(CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES)?.contains(CaptureRequest.CONTROL_SCENE_MODE_HDR) == true
@@ -222,11 +227,17 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
             if (closed) return
             runCatching {
                 val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
-                    addTarget(r.surface); set(CaptureRequest.JPEG_ORIENTATION, jpegOrientation()); set(CaptureRequest.JPEG_QUALITY, (if (o.quality == "rapida") 90 else 96).toByte())
+                    addTarget(r.surface); set(CaptureRequest.JPEG_ORIENTATION, jpegOrientation()); set(CaptureRequest.JPEG_QUALITY, (if (o.quality == "rapida") 92 else 97).toByte())
                     set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
                     set(CaptureRequest.CONTROL_AE_MODE, aeMode)
+                    set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO)
                     if (zoomMax > 1f) set(CaptureRequest.CONTROL_ZOOM_RATIO, zoom)
                     if (o.hdr && hdrOk) { set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_USE_SCENE_MODE); set(CaptureRequest.CONTROL_SCENE_MODE, CaptureRequest.CONTROL_SCENE_MODE_HDR) }
+                    // Sin esto, Camera2 entrega el still en modo "rápido": colores planos y poco contraste frente a lo que
+                    // muestra la app de cámara del fabricante (que sí usa su propio color/tonemap de alta calidad).
+                    set(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_HIGH_QUALITY)
+                    if (hqAberration) set(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY)
+                    if (hqTonemap) set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_HIGH_QUALITY)
                     if (hqNr) set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
                     if (hqEdge) set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
                 }

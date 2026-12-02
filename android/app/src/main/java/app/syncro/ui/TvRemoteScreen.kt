@@ -68,6 +68,15 @@ fun TvRemoteScreen(id0: String, go: (String) -> Unit) {
         val id = v.dev.id
         val haptic = LocalHapticFeedback.current
         fun tap(k: String) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); TvHub.send(id, "key", k) }
+        val ctxp = androidx.compose.ui.platform.LocalContext.current
+        if (app.syncro.svc.TvShortcut.canPin(ctxp)) SCard(pad = 10) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.AddToHomeScreen, null, tint = s.accent); Spacer(Modifier.width(10.dp))
+                Text("Pon este control en el Inicio del teléfono: un toque y entras directo a la TV.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.width(8.dp))
+                SBtn("Fijar", small = true) { if (!app.syncro.svc.TvShortcut.pin(ctxp)) App.engine.toast("Tu launcher no admite accesos directos fijados") }
+            }
+        }
 
         if (paired.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             paired.forEach { t -> FilterChip(t.dev.id == id, { sel = t.dev.id }, { Text(t.dev.name, maxLines = 1) }) }

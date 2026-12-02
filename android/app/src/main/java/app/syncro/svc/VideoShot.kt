@@ -70,8 +70,15 @@ object VideoShot {
             if (ok && stopped && out.length() > 0) done(out, "") else { runCatching { out.delete() }; done(null, msg) }
         }
         runCatching {
-            val profile = if (CamcorderProfile.hasProfile(CamcorderProfile.QUALITY_720P)) CamcorderProfile.QUALITY_720P else CamcorderProfile.QUALITY_480P
-            @Suppress("DEPRECATION") val p = CamcorderProfile.get(profile)
+            // Resolución más alta que el equipo soporte para ESA cámara (antes se forzaba 720p en las dos). El id de
+            // Camera2 no siempre es un número de cámara "clásico" válido para CamcorderProfile; si no lo es, se cae
+            // a los perfiles genéricos (que igual cubren la gran mayoría de teléfonos).
+            val camIdx = id.toIntOrNull()
+            fun has(q: Int) = if (camIdx != null) CamcorderProfile.hasProfile(camIdx, q) else CamcorderProfile.hasProfile(q)
+            @Suppress("DEPRECATION") fun get(q: Int) = if (camIdx != null) CamcorderProfile.get(camIdx, q) else CamcorderProfile.get(q)
+            val quality = listOf(CamcorderProfile.QUALITY_2160P, CamcorderProfile.QUALITY_1080P, CamcorderProfile.QUALITY_720P, CamcorderProfile.QUALITY_480P)
+                .firstOrNull { has(it) } ?: CamcorderProfile.QUALITY_LOW
+            val p = get(quality)
             val r = @Suppress("DEPRECATION") MediaRecorder()
             r.setOrientationHint(cm.getCameraCharacteristics(id).get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90)
             if (withAudio) r.setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -79,7 +86,9 @@ object VideoShot {
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             if (withAudio) r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             r.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
-            r.setVideoEncodingBitRate(p.videoBitRate.coerceAtMost(4_000_000))
+            // El bitrate recomendado del perfio (no un tope artificial de 4 Mbps) es lo que de verdad evita el
+            // bloqueo/"pixelado" en 1080p/4K; con 720p ya sale bien con mucho menos, así que no hace falta forzarlo.
+            r.setVideoEncodingBitRate(p.videoBitRate)
             r.setVideoFrameRate(p.videoFrameRate.coerceAtMost(30))
             r.setVideoSize(p.videoFrameWidth, p.videoFrameHeight)
             r.setOutputFile(out.absolutePath)
@@ -98,6 +107,8 @@ object VideoShot {
                                 runCatching {
                                     val rq = c.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
                                         addTarget(r.surface); set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+                                        set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO)
+                                        set(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_HIGH_QUALITY)
                                     }
                                     s.setRepeatingRequest(rq.build(), null, h)
                                     r.start()

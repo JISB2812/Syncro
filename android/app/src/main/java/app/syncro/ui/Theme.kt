@@ -109,7 +109,7 @@ data class ThemeConfig(
         fun defaultWidgets() = listOf(WidgetCfg("photo", 2, true), WidgetCfg("devices", 2, true), WidgetCfg("pcactions", 2, true), WidgetCfg("send", 1, true), WidgetCfg("clipboard", 1, true),
             WidgetCfg("transfers", 2, true), WidgetCfg("continuity", 2, false), WidgetCfg("notifs", 2, false),
             WidgetCfg("remote", 1, true), WidgetCfg("me", 1, true),
-            WidgetCfg("favs", 2, true), WidgetCfg("routines", 2, true), WidgetCfg("state", 2, false), WidgetCfg("tv", 2, false),
+            WidgetCfg("favs", 2, true), WidgetCfg("routines", 2, true), WidgetCfg("state", 2, false), WidgetCfg("tv", 2, true),
             WidgetCfg("shortcuts", 2, false, "tv,photo,sync,routines"), WidgetCfg("battery", 1, false), WidgetCfg("sync", 1, false),
             WidgetCfg("later", 2, false), WidgetCfg("security", 1, false), WidgetCfg("note", 2, false))
 
