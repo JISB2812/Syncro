@@ -33,7 +33,10 @@ object AppGuard {
     fun selfExempt(className: String) = className.endsWith(".AppLockActivity") || className.endsWith(".ClipReadActivity") ||
         className.endsWith(".CaptureConsentActivity") || className.endsWith(".ShareActivity") || className.contains("CaptureActivity")
 
-    fun isLocked(c: Context, pkg: String) = pkg.isNotEmpty() && pkg in locked(c) && !protectedPkg(c, pkg)
+    fun isLocked(c: Context, pkg: String) = pkg.isNotEmpty() && !protectedPkg(c, pkg) && (pkg in locked(c) || overLimit(c, pkg))
+
+    /** El candado explícito ("Apps ocultas"), sin contar el límite de uso agotado. Para mostrar el interruptor. */
+    fun isLockedRaw(c: Context, pkg: String) = pkg in locked(c)
 
     fun setLocked(c: Context, pkg: String, on: Boolean) {
         if (on && protectedPkg(c, pkg)) return
@@ -48,4 +51,27 @@ object AppGuard {
     fun grant(pkg: String, ms: Long = 45_000) { grantedUntil[pkg] = System.currentTimeMillis() + ms }
 
     fun toJson(c: Context): JSONArray = JSONArray().apply { locked(c).forEach { put(it) } }
+
+    // ---------- límite diario de uso (controlable desde otro equipo) ----------
+    private fun today() = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+
+    /** Minutos diarios permitidos para `pkg`, o null si no tiene límite. */
+    fun limitMinutes(c: Context, pkg: String): Int? = prefs(c).getInt("lim_$pkg", -1).takeIf { it >= 0 }
+
+    fun setLimit(c: Context, pkg: String, minutes: Int?) {
+        val e = prefs(c).edit()
+        if (minutes == null || minutes <= 0) e.remove("lim_$pkg") else e.putInt("lim_$pkg", minutes)
+        e.apply()
+    }
+
+    fun usedSeconds(c: Context, pkg: String): Int = prefs(c).getInt("used_${pkg}_${today()}", 0)
+
+    fun addUsage(c: Context, pkg: String, secs: Int) {
+        prefs(c).edit().putInt("used_${pkg}_${today()}", usedSeconds(c, pkg) + secs).apply()
+    }
+
+    fun overLimit(c: Context, pkg: String): Boolean {
+        val lim = limitMinutes(c, pkg) ?: return false
+        return usedSeconds(c, pkg) >= lim * 60
+    }
 }

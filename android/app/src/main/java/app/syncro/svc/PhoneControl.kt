@@ -120,6 +120,45 @@ object PhoneControl {
                 "fix_notif" -> fix(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "Activa el acceso a notificaciones", "Necesario para multimedia y No molestar.")
                 "fix_brightness" -> fix(ctx, Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}")),
                     "Permite “Modificar ajustes del sistema”", "Así Syncro puede subir y bajar el brillo desde otro equipo.")
+                // v2.18: control remoto de apps (cuáles pueden abrirse y su uso diario)
+                "apps_lock" -> {
+                    val pkg = arg.substringBefore("|"); val on = arg.substringAfter("|", "0") == "1"
+                    if (on && AppGuard.protectedPkg(ctx, pkg)) "fallo" else { AppGuard.setLocked(ctx, pkg, on); "" }
+                }
+                "apps_limit" -> {
+                    val pkg = arg.substringBefore("|"); val min = arg.substringAfter("|", "0").toIntOrNull() ?: 0
+                    AppGuard.setLimit(ctx, pkg, if (min > 0) min else null); ""
+                }
+                // v2.18: ~20 ajustes/acciones más del teléfono/tablet
+                "storage_settings" -> open(ctx, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+                "date_settings" -> open(ctx, Intent(Settings.ACTION_DATE_SETTINGS))
+                "developer_settings" -> open(ctx, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                "security_settings" -> open(ctx, Intent(Settings.ACTION_SECURITY_SETTINGS))
+                "privacy_settings" -> open(ctx, Intent(if (android.os.Build.VERSION.SDK_INT >= 31) "android.settings.PRIVACY_SETTINGS" else Settings.ACTION_SETTINGS))
+                "vpn_settings" -> open(ctx, Intent(Settings.ACTION_VPN_SETTINGS))
+                "print_settings" -> open(ctx, Intent(Settings.ACTION_PRINT_SETTINGS))
+                "sync_settings" -> open(ctx, Intent(Settings.ACTION_SYNC_SETTINGS))
+                "input_settings" -> open(ctx, Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+                "battery_usage" -> open(ctx, Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
+                "wallpaper" -> open(ctx, Intent(Intent.ACTION_SET_WALLPAPER))
+                "add_account" -> open(ctx, Intent(Settings.ACTION_ADD_ACCOUNT))
+                "mobile_network" -> open(ctx, Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))
+                "manage_apps" -> open(ctx, Intent(Settings.ACTION_APPLICATION_SETTINGS))
+                "usage_access" -> open(ctx, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                "language_settings" -> open(ctx, Intent(Settings.ACTION_LOCALE_SETTINGS))
+                "battery_optimization" -> open(ctx, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                "screen_timeout_30s", "screen_timeout_1m", "screen_timeout_5m" -> {
+                    if (!Settings.System.canWrite(ctx)) "brillo" else {
+                        val ms = when (c) { "screen_timeout_30s" -> 30_000; "screen_timeout_1m" -> 60_000; else -> 300_000 }
+                        Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, ms); ""
+                    }
+                }
+                "dnd_on", "dnd_off" -> {
+                    val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+                    if (!nm.isNotificationPolicyAccessGranted) "dnd_permiso" else {
+                        nm.setInterruptionFilter(if (c == "dnd_on") android.app.NotificationManager.INTERRUPTION_FILTER_NONE else android.app.NotificationManager.INTERRUPTION_FILTER_ALL); ""
+                    }
+                }
                 else -> ""
             }
         } catch (e: Exception) {
@@ -287,7 +326,8 @@ object PhoneControl {
                     val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o)
                     Base64.getEncoder().encodeToString(o.toByteArray())
                 }.getOrDefault("")
-                out.put(JSONObject().put("id", ri.activityInfo.packageName).put("name", label).put("icon", icon))
+                out.put(JSONObject().put("id", ri.activityInfo.packageName).put("name", label).put("icon", icon)
+                    .put("locked", AppGuard.isLockedRaw(ctx, ri.activityInfo.packageName)).put("limit", AppGuard.limitMinutes(ctx, ri.activityInfo.packageName) ?: 0))
             }
         appsCache = out; appsAt = SystemClock.elapsedRealtime()
         return out

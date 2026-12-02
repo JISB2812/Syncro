@@ -330,3 +330,10 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 
 ## 29. Novedades v2.17.2
 - El motivo del fallo al vincular queda escrito en una tarjeta en la pantalla Vincular (no solo en un aviso que desaparece) y reconoce ECONNREFUSED, EHOSTUNREACH, ENETUNREACH y tiempo agotado.
+
+## 30. Novedades v2.18.0 (video remoto, control de apps y +60 comandos)
+- **Foto → pestaña «Video»**: graba o pide un video (5/8/15/30 s, cámara trasera o frontal) a uno o varios equipos a la vez. El equipo que graba nunca se queda con el video: lo manda y lo borra de inmediato, sin notificación ni sonido ahí (igual que las fotos). Si grabas en este mismo teléfono, queda en Películas/Syncro con botones Abrir/Compartir; si lo pides a otro equipo, llega sin avisos a Descargas/Syncro/Videos.
+- **Controlar apps** (panel del otro equipo, junto a «Abrir aplicaciones»): bloquea cualquier app del otro teléfono/tablet (pedirá huella/PIN allá, igual que «Apps ocultas») o ponle un tope de minutos al día (15/30/60/120 o sin límite); al agotarse el tope se bloquea sola hasta el día siguiente. Nunca se puede bloquear el sistema ni el launcher.
+- **+20 funciones nuevas de teléfono/tablet** en Comandos: Almacenamiento, Fecha y hora, Opciones de desarrollador, Seguridad, Privacidad, VPN, Impresión, Sincronización, Teclado e idiomas, Uso de batería, Fondo de pantalla, Añadir cuenta, Red móvil, Administrar apps, Acceso a uso, Idioma del sistema, Optimización de batería, tres duraciones de apagado de pantalla y No molestar on/off.
+- **+20 apps con un toque**: Instagram, TikTok, Facebook, X, Telegram, Messenger, Gmail, Outlook, Drive, Calendario, Uber, Mercado Pago, Disney+, Prime Video, Amazon, AliExpress, LinkedIn, Discord, Zoom, Meet y Play Store.
+- **TV mejorada**: teclado numérico, Menú, Buscar, Info, Borrar, Detener, Retroceder/Avanzar rápido, Grabar, DVR, Último canal, Marcador, los 4 botones de color, y accesos directos a HBO Max, Star+, Paramount+, Pluto TV y Apple TV.

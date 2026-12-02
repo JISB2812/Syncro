@@ -542,7 +542,8 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
             "apps" -> {
                 val a = m.optJSONArray("list") ?: JSONArray()
                 val list = List(a.length()) { a.getJSONObject(it).let { o -> RemoteApp(o.optString("id"), o.optString("name"),
-                    o.optString("icon").takeIf { ic -> ic.isNotEmpty() }?.let { ic -> runCatching { java.util.Base64.getDecoder().decode(ic) }.getOrNull() }) } }
+                    o.optString("icon").takeIf { ic -> ic.isNotEmpty() }?.let { ic -> runCatching { java.util.Base64.getDecoder().decode(ic) }.getOrNull() },
+                    o.optBoolean("locked"), o.optInt("limit")) } }
                 _state.update { it.copy(apps = it.apps + (p.id to list)) }
             }
             "wins" -> {

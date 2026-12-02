@@ -39,6 +39,17 @@ val TV_CMDS = listOf(
     Cmd("Izquierda", Icons.Outlined.KeyboardArrowLeft, "left"), Cmd("Derecha", Icons.Outlined.KeyboardArrowRight, "right"), Cmd("OK", Icons.Outlined.RadioButtonChecked, "ok"),
     Cmd("Abrir Disney+", Icons.Outlined.OndemandVideo, "launch", "https://www.disneyplus.com"), Cmd("Abrir Prime Video", Icons.Outlined.OndemandVideo, "launch", "https://app.primevideo.com"),
     Cmd("Abrir Spotify", Icons.Outlined.MusicNote, "launch", "spotify://"),
+    // v2.18: más atajos (ya soportados por el protocolo, solo faltaba el botón)
+    Cmd("0", Icons.Outlined.Circle, "0"), Cmd("1", Icons.Outlined.Circle, "1"), Cmd("2", Icons.Outlined.Circle, "2"),
+    Cmd("3", Icons.Outlined.Circle, "3"), Cmd("4", Icons.Outlined.Circle, "4"), Cmd("5", Icons.Outlined.Circle, "5"),
+    Cmd("6", Icons.Outlined.Circle, "6"), Cmd("7", Icons.Outlined.Circle, "7"), Cmd("8", Icons.Outlined.Circle, "8"), Cmd("9", Icons.Outlined.Circle, "9"),
+    Cmd("Menú", Icons.Outlined.Menu, "menu"), Cmd("Buscar", Icons.Outlined.Search, "search"), Cmd("Info", Icons.Outlined.Info, "info"),
+    Cmd("Borrar", Icons.Outlined.Backspace, "del"), Cmd("Detener", Icons.Outlined.Stop, "stop"), Cmd("Retroceder rápido", Icons.Outlined.FastRewind, "rewind"), Cmd("Avanzar rápido", Icons.Outlined.FastForward, "ffwd"),
+    Cmd("Grabar", Icons.Outlined.FiberManualRecord, "record"), Cmd("DVR", Icons.Outlined.VideoLibrary, "dvr"), Cmd("Último canal", Icons.Outlined.History, "last_channel"), Cmd("Marcador", Icons.Outlined.Bookmark, "bookmark"),
+    Cmd("Botón rojo", Icons.Outlined.Circle, "red"), Cmd("Botón verde", Icons.Outlined.Circle, "green"), Cmd("Botón amarillo", Icons.Outlined.Circle, "yellow"), Cmd("Botón azul", Icons.Outlined.Circle, "blue"),
+    Cmd("Abrir HBO Max", Icons.Outlined.OndemandVideo, "launch", "https://play.max.com"), Cmd("Abrir Star+", Icons.Outlined.OndemandVideo, "launch", "https://www.starplus.com"),
+    Cmd("Abrir Paramount+", Icons.Outlined.OndemandVideo, "launch", "https://www.paramountplus.com"), Cmd("Abrir Pluto TV", Icons.Outlined.OndemandVideo, "launch", "https://pluto.tv"),
+    Cmd("Abrir Apple TV", Icons.Outlined.OndemandVideo, "launch", "https://tv.apple.com"),
 )
 
 /** 30 comandos básicos para el PC. */
@@ -93,6 +104,23 @@ val PHONE_CMDS = listOf(
     // v2.12: más funciones
     Cmd("Dónde está", Icons.Outlined.MyLocation, "locate"),
     Cmd("Grabar video trasero", Icons.Outlined.Videocam, "video_back", "8"), Cmd("Grabar video frontal", Icons.Outlined.Videocam, "video_front", "8"),
+    // v2.18: ~20 funciones nuevas del teléfono/tablet
+    Cmd("Almacenamiento", Icons.Outlined.Storage, "storage_settings"), Cmd("Fecha y hora", Icons.Outlined.Event, "date_settings"), Cmd("Opciones de desarrollador", Icons.Outlined.DeveloperMode, "developer_settings"),
+    Cmd("Seguridad", Icons.Outlined.Security, "security_settings"), Cmd("Privacidad", Icons.Outlined.PrivacyTip, "privacy_settings"), Cmd("VPN", Icons.Outlined.VpnLock, "vpn_settings"),
+    Cmd("Impresión", Icons.Outlined.Print, "print_settings"), Cmd("Sincronización", Icons.Outlined.Sync, "sync_settings"), Cmd("Teclado e idiomas", Icons.Outlined.Keyboard, "input_settings"),
+    Cmd("Uso de batería", Icons.Outlined.BatteryChargingFull, "battery_usage"), Cmd("Fondo de pantalla", Icons.Outlined.Wallpaper, "wallpaper"), Cmd("Añadir cuenta", Icons.Outlined.PersonAdd, "add_account"),
+    Cmd("Red móvil", Icons.Outlined.NetworkCell, "mobile_network"), Cmd("Administrar apps", Icons.Outlined.Apps, "manage_apps"), Cmd("Acceso a uso", Icons.Outlined.HourglassBottom, "usage_access"),
+    Cmd("Idioma del sistema", Icons.Outlined.Translate, "language_settings"), Cmd("Optimización de batería", Icons.Outlined.BatterySaver, "battery_optimization"),
+    Cmd("Pantalla 30 s", Icons.Outlined.TimerOff, "screen_timeout_30s"), Cmd("Pantalla 1 min", Icons.Outlined.Timer, "screen_timeout_1m"), Cmd("Pantalla 5 min", Icons.Outlined.Timer, "screen_timeout_5m"),
+    Cmd("Activar no molestar", Icons.Outlined.DoNotDisturbOn, "dnd_on"), Cmd("Desactivar no molestar", Icons.Outlined.DoNotDisturbOff, "dnd_off"),
+    // v2.18: ~20 apps más, un toque para abrirlas (usa el mismo mecanismo que Spotify/YouTube/WhatsApp de arriba)
+    Cmd("Instagram", Icons.Outlined.CameraAlt, "open_app_name", "Instagram"), Cmd("TikTok", Icons.Outlined.MusicVideo, "open_app_name", "TikTok"), Cmd("Facebook", Icons.Outlined.Groups, "open_app_name", "Facebook"),
+    Cmd("X", Icons.Outlined.Tag, "open_app_name", "X"), Cmd("Telegram", Icons.Outlined.Send, "open_app_name", "Telegram"), Cmd("Messenger", Icons.Outlined.ChatBubble, "open_app_name", "Messenger"),
+    Cmd("Gmail", Icons.Outlined.Email, "open_app_name", "Gmail"), Cmd("Outlook", Icons.Outlined.MailOutline, "open_app_name", "Outlook"), Cmd("Drive", Icons.Outlined.Cloud, "open_app_name", "Drive"),
+    Cmd("Calendario", Icons.Outlined.CalendarMonth, "open_app_name", "Calendario"), Cmd("Uber", Icons.Outlined.LocalTaxi, "open_app_name", "Uber"), Cmd("Mercado Pago", Icons.Outlined.Payments, "open_app_name", "Mercado Pago"),
+    Cmd("Disney+", Icons.Outlined.Movie, "open_app_name", "Disney"), Cmd("Prime Video", Icons.Outlined.OndemandVideo, "open_app_name", "Prime Video"), Cmd("Amazon", Icons.Outlined.ShoppingCart, "open_app_name", "Amazon"),
+    Cmd("AliExpress", Icons.Outlined.LocalShipping, "open_app_name", "AliExpress"), Cmd("LinkedIn", Icons.Outlined.Work, "open_app_name", "LinkedIn"), Cmd("Discord", Icons.Outlined.Forum, "open_app_name", "Discord"),
+    Cmd("Zoom", Icons.Outlined.VideoCall, "open_app_name", "Zoom"), Cmd("Meet", Icons.Outlined.VideoCameraFront, "open_app_name", "Meet"), Cmd("Play Store", Icons.Outlined.Shop, "open_app_name", "Play Store"),
 )
 
 /** Estado legible de una función según el último estado recibido del equipo: (texto, ¿activa?). null si no se conoce. */

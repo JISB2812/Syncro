@@ -53,6 +53,24 @@ class SyncroAccess : AccessibilityService() {
         wm = getSystemService(WindowManager::class.java)
         AccessGuard.onConnected(this)
         runCatching { App.engine.updateSettings { } } // vuelve a anunciar capacidades (control disponible)
+        main.post(usageTick)
+    }
+
+    // ---------- uso diario por app (límite controlable desde otro equipo) ----------
+    @Volatile private var fgPkg = ""
+    private val usageTick = object : Runnable {
+        override fun run() {
+            val pkg = fgPkg
+            if (pkg.isNotEmpty() && pkg != packageName && AppGuard.limitMinutes(this@SyncroAccess, pkg) != null) {
+                AppGuard.addUsage(this@SyncroAccess, pkg, 20)
+                if (AppGuard.overLimit(this@SyncroAccess, pkg) && !AppGuard.isGranted(pkg) && pkg != lastLockedPkg) {
+                    lastLockedPkg = pkg
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                    main.postDelayed({ runCatching { AppLockActivity.start(this@SyncroAccess, pkg) } }, 200)
+                }
+            }
+            main.postDelayed(this, 20_000)
+        }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -80,6 +98,7 @@ class SyncroAccess : AccessibilityService() {
     private var lastLockedPkg = ""
     private fun onEvent(e: AccessibilityEvent) {
         val pkg = e.packageName?.toString() ?: ""
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg.isNotEmpty()) fgPkg = pkg
         val selfExempt = pkg == packageName && AppGuard.selfExempt(e.className?.toString() ?: "")
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg.isNotEmpty() && pkg != lastLockedPkg && !selfExempt
             && AppGuard.isLocked(this, pkg) && !AppGuard.isGranted(pkg)) {

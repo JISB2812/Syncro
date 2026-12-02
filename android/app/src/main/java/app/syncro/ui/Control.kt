@@ -134,6 +134,7 @@ fun ControlScreen(pid: String, onBack: () -> Unit, go: (String) -> Unit) {
             }
         }
         AppsSection(pid, st.apps[pid]) { id -> e.sendCmd(pid, "open_app", id); e.toast("Abriendo…") }
+        if (!pc) AppControlSection(pid, st.apps[pid])
         if (pc) WindowsSection(pid, st.wins[pid].orEmpty())
     }
     confirm?.let { a ->
@@ -192,6 +193,56 @@ fun NowPlaying(m: MediaInfo, cmd: (String) -> Unit) {
             }
             IconButton({ cmd("next") }) { Icon(Icons.Outlined.SkipNext, "Siguiente", tint = s.text, modifier = Modifier.size(30.dp)) }
         }
+    }
+}
+
+/** Controla qué apps pueden abrirse en el otro teléfono/tablet y, opcionalmente, cuántos minutos al día. */
+@Composable
+private fun AppControlSection(pid: String, apps: List<app.syncro.core.RemoteApp>?) {
+    val s = LocalSyn.current
+    val e = App.engine
+    var q by remember { mutableStateOf("") }
+    var limitFor by remember { mutableStateOf<app.syncro.core.RemoteApp?>(null) }
+    SCard {
+        STitle(Icons.Outlined.AdminPanelSettings, "Controlar apps") { IconButton({ App.engine.requestApps(pid) }, Modifier.size(30.dp)) { Icon(Icons.Outlined.Refresh, "Actualizar", tint = s.muted) } }
+        Text("Bloquea apps (pedirán huella/PIN allá) o ponles un tope de minutos por día.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        if (apps == null) { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), color = s.accent, strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text("Cargando apps…") }; return@SCard }
+        SField(q, { q = it }, "Buscar app…", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        val list = (if (q.isBlank()) apps else apps.filter { it.name.contains(q.trim(), true) }).sortedByDescending { it.locked || it.limitMin > 0 }.take(if (q.isBlank()) 25 else apps.size)
+        list.forEach { a ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val bmp = remember(a.icon) { a.icon?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+                if (bmp != null) Image(bmp, null, Modifier.size(32.dp)) else Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(s.surface2))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (a.limitMin > 0) Text("Tope: ${a.limitMin} min/día", style = MaterialTheme.typography.labelSmall, color = s.muted)
+                }
+                IconButton({ limitFor = a }, Modifier.size(30.dp)) { Icon(Icons.Outlined.Timer, "Tope de minutos", tint = if (a.limitMin > 0) s.accent else s.muted) }
+                Switch(checked = a.locked, onCheckedChange = { on ->
+                    e.sendCmd(pid, "apps_lock", "${a.id}|${if (on) 1 else 0}")
+                    e.toast(if (on) "Bloqueada" else "Desbloqueada")
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ e.requestApps(pid) }, 600)
+                })
+            }
+        }
+        if (q.isBlank() && apps.size > 25) Text("Mostrando 25 de ${apps.size}. Busca por nombre para ver el resto.", style = MaterialTheme.typography.labelSmall, color = s.muted)
+    }
+    limitFor?.let { a ->
+        AlertDialog(onDismissRequest = { limitFor = null }, containerColor = s.surface, title = { Text("Tope diario de ${a.name}") },
+            text = {
+                Column {
+                    listOf(0 to "Sin límite", 15 to "15 min", 30 to "30 min", 60 to "1 hora", 120 to "2 horas").forEach { (m, l) ->
+                        Row(Modifier.fillMaxWidth().clickable { e.sendCmd(pid, "apps_limit", "${a.id}|$m"); limitFor = null; android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ e.requestApps(pid) }, 600) }
+                            .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(a.limitMin == m, null); Spacer(Modifier.width(8.dp)); Text(l)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ limitFor = null }) { Text("Cerrar") } })
     }
 }
 

@@ -26,6 +26,26 @@ import java.util.concurrent.atomic.AtomicBoolean
 object VideoShot {
     fun fileName(front: Boolean) = "Video-" + (if (front) "frontal" else "trasera") + "-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".mp4"
 
+    /** Guarda en Películas/Syncro (solo cuando se graba y no se envía a ningún equipo). Devuelve el Uri o null. */
+    fun save(ctx: Context, name: String, file: java.io.File): android.net.Uri? = runCatching {
+        val cv = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, name); put(android.provider.MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            put(android.provider.MediaStore.Video.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/Syncro")
+        }
+        val u = ctx.contentResolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv)!!
+        ctx.contentResolver.openOutputStream(u)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+        u
+    }.getOrNull()
+
+    /** Abre el selector de compartir del sistema con el video (vía FileProvider). */
+    fun share(ctx: Context, name: String, file: java.io.File) = runCatching {
+        val dst = java.io.File(ctx.cacheDir, "clip").apply { mkdirs() }.let { java.io.File(it, name) }
+        if (dst != file) file.copyTo(dst, overwrite = true)
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", dst)
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir video").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     @SuppressLint("MissingPermission")
     fun capture(ctx: Context, front: Boolean, secs: Int, done: (java.io.File?, String) -> Unit) {
         val cm = ctx.getSystemService(CameraManager::class.java)
@@ -111,8 +131,10 @@ class VideoService : Service() {
             if (file == null) { e.toast("Video remoto: $err"); stopSelf() }
             else Thread {
                 val name = VideoShot.fileName(front)
-                if (peer.isEmpty()) e.toast("Video guardado")
-                else e.sendFile(peer, name, file.length(), file.inputStream(), "Videos/$name", false, quiet = true)
+                if (peer.isEmpty()) {
+                    val u = VideoShot.save(this@VideoService, name, file)
+                    e.toast(if (u != null) "Video guardado en Películas/Syncro" else "No se pudo guardar el video")
+                } else e.sendFile(peer, name, file.length(), file.inputStream(), "Videos/$name", false, quiet = true)
                 runCatching { file.delete() }
                 stopSelf()
             }.start()

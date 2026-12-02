@@ -68,7 +68,7 @@ class PhotoPrev(val name: String, val from: String, val i: Int, val n: Int, val 
 
 data class CmdResult(val peer: String, val c: String, val ok: Boolean, val reason: String, val ts: Long = System.currentTimeMillis())
 
-data class RemoteApp(val id: String, val name: String, val icon: ByteArray? = null)
+data class RemoteApp(val id: String, val name: String, val icon: ByteArray? = null, val locked: Boolean = false, val limitMin: Int = 0)
 data class RemoteWin(val id: String, val title: String, val app: String)
 data class MediaInfo(val title: String, val artist: String, val app: String, val playing: Boolean, val pos: Long, val dur: Long, val art: ByteArray? = null, val ts: Long = System.currentTimeMillis())
 

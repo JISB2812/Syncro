@@ -113,6 +113,38 @@ fun PhotoScreen() {
     var shotAt by remember { mutableStateOf(0L) }
     fun saveCuts() { prefs.edit().putLong("photoCutMine", cutMine).putLong("photoCutRecv", cutRecv).putStringSet("photoHidden", hidden).apply() }
     val others = st.devices.filter { it.online && it.platform == "android" && it.caps.optBoolean("photo") }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        camOk = granted
+        if (!granted) msg = "Sin permiso de cámara no se puede usar el visor ni tomar fotos aquí"
+    }
+
+    var vFront by remember { mutableStateOf(false) }
+    var vSecs by remember { mutableStateOf(8) }
+    var vSel by remember { mutableStateOf(setOf(LOCAL)) }
+    var vBusy by remember { mutableStateOf(false) }
+    var vMsg by remember { mutableStateOf("") }
+    var vLast by remember { mutableStateOf<Pair<String, android.net.Uri>?>(null) }
+    fun shootVideo() {
+        val targets = vSel.filter { it == LOCAL || others.any { d -> d.id == it } }
+        if (targets.isEmpty()) { vMsg = "Elige al menos un equipo"; return }
+        if (LOCAL in targets && !camOk) { perm.launch(Manifest.permission.CAMERA); return }
+        val remote = targets.filter { it != LOCAL }
+        val secs = vSecs; val front = vFront
+        vBusy = true; vMsg = if (remote.isNotEmpty()) "Pidiendo video a ${remote.size} equipo(s)…" else "Grabando $secs s…"
+        remote.forEach { e.sendCmd(it, if (front) "video_front" else "video_back", secs.toString()) }
+        if (remote.isNotEmpty()) vBusy = false
+        if (LOCAL in targets) {
+            app.syncro.svc.VideoShot.capture(ctx, front, secs) { file, err ->
+                if (file == null) { vMsg = err; vBusy = false; return@capture }
+                val name = app.syncro.svc.VideoShot.fileName(front)
+                val u = app.syncro.svc.VideoShot.save(ctx, name, file)
+                runCatching { file.delete() }
+                vLast = if (u != null) name to u else null
+                vMsg = if (u != null) "Video guardado en Películas/Syncro" else "No se pudo guardar el video"
+                vBusy = false
+            }
+        }
+    }
     fun opts() = PhotoOpts(flash, zoom, quality, hdr)
 
     // Respuesta de los otros teléfonos (permiso desactivado, etc.)
@@ -127,11 +159,6 @@ fun PhotoScreen() {
             else -> "$n no pudo tomar la foto (${r.reason})"
         }
         e.clearCmdResult()
-    }
-
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        camOk = granted
-        if (!granted) msg = "Sin permiso de cámara no se puede usar el visor ni tomar fotos aquí"
     }
 
     // Visor: la cámara queda abierta mientras esta pantalla esté a la vista (la foto sale al instante, sin reabrirla).
@@ -227,7 +254,8 @@ fun PhotoScreen() {
     ScreenColumn("Foto", "Cámara en vivo, ráfagas y fotos recibidas") {
         TabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("Cámara") })
-            Tab(tab == 1, { if (tab == 1) tab = 1 else guardHist { tab = 1 } }, text = { Text("Historial (${vis.size})") })
+            Tab(tab == 1, { tab = 1 }, text = { Text("Video") })
+            Tab(tab == 2, { if (tab == 2) tab = 2 else guardHist { tab = 2 } }, text = { Text("Historial (${vis.size})") })
         }
         Spacer(Modifier.height(10.dp))
 
@@ -345,6 +373,41 @@ fun PhotoScreen() {
                         }
                     }
                 }
+            }
+        } else if (tab == 1) {
+            // ---- Video: grabar o pedir, se envía al equipo que lo pide; nunca queda en el que graba ----
+            SCard {
+                Text("El equipo que graba no guarda el video: solo lo envía. Sin notificación ni sonido en él.", style = MaterialTheme.typography.bodySmall)
+            }
+            SCard {
+                OptRow("Con cuál equipo") {
+                    FilterChip(LOCAL in vSel, { vSel = if (LOCAL in vSel) vSel - LOCAL else vSel + LOCAL }, { Text("Este teléfono") })
+                    others.forEach { d -> FilterChip(d.id in vSel, { vSel = if (d.id in vSel) vSel - d.id else vSel + d.id }, { Text(d.name) }) }
+                }
+                OptRow("Cámara") {
+                    FilterChip(!vFront, { vFront = false }, { Text("Trasera") }, leadingIcon = { Icon(Icons.Outlined.Videocam, null, Modifier.size(18.dp)) })
+                    FilterChip(vFront, { vFront = true }, { Text("Frontal") }, leadingIcon = { Icon(Icons.Outlined.CameraFront, null, Modifier.size(18.dp)) })
+                }
+                OptRow("Duración") { listOf(5, 8, 15, 30).forEach { k -> FilterChip(vSecs == k, { vSecs = k }, { Text("${k}s") }) } }
+                SBtn(if (vBusy) "Grabando…" else if (LOCAL in vSel) "Grabar video" else "Pedir video", Modifier.fillMaxWidth(), icon = Icons.Outlined.Videocam, primary = true) { if (!vBusy) shootVideo() }
+                if (vMsg.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(vMsg, style = MaterialTheme.typography.bodySmall) }
+            }
+            vLast?.let { (name, uri) ->
+                SCard {
+                    Text("Último video: $name", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SBtn("Abrir", small = true, icon = Icons.Outlined.PlayArrow) {
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }
+                        SBtn("Compartir", small = true, icon = Icons.Outlined.Share) {
+                            runCatching { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir video").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }
+                    }
+                }
+            }
+            if (others.any { true }) SCard {
+                Text("Los videos pedidos a otro equipo llegan sin avisos a Descargas/Syncro/Videos. Ábrelos desde Archivos.", style = MaterialTheme.typography.bodySmall)
             }
         } else if (histLock && !histUnlocked) {
             SCard {
