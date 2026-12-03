@@ -52,7 +52,8 @@ data class PhotoOpts(val flash: String = "off", val zoom: Float = 1f, val qualit
  * de la pantalla Foto, si hay) y dispara las N fotos seguidas: cada disparo se pide en cuanto llega el anterior.
  * Con [view] queda abierta mientras se use el visor; sin él se cierra sola 1,5 s después de la última foto.
  */
-class PhotoRig(private val ctx: Context, private val front: Boolean, val quality: String = "alta", private val view: SurfaceTexture? = null,
+class PhotoRig(private val ctx: Context, private val front: Boolean, val quality: String = "alta", private val lensId: String? = null,
+               private val view: SurfaceTexture? = null,
                private val onSize: ((Size, Size, Int) -> Unit)? = null, private val onClosed: (PhotoRig) -> Unit = {}) {
     class Job(val count: Int, val opts: PhotoOpts, val sink: (Int, Int, ByteArray) -> Unit, val fail: (String) -> Unit)
 
@@ -124,7 +125,11 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
     private fun openCamera() {
         val cm = ctx.getSystemService(CameraManager::class.java)
         val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
-        val id = runCatching { cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrNull()
+        // Lente pedido si sigue siendo válido para este lado; si no, la de mayor resolución ("mejor cámara");
+        // como último respaldo, la primera que haya (equipos de una sola cámara por lado).
+        val id = lensId?.takeIf { lid -> runCatching { cm.getCameraCharacteristics(lid).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
+            ?: CamLens.best(ctx, front)
+            ?: runCatching { cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrNull()
         if (id == null) { failAll(if (front) "Este equipo no tiene cámara frontal" else "Este equipo no tiene cámara trasera"); return }
         if (ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { failAll("Falta el permiso de cámara de Syncro"); return }
         val ch = cm.getCameraCharacteristics(id)
@@ -290,9 +295,10 @@ object PhotoShot {
     /** Una foto con la cámara indicada. */
     fun capture(ctx: Context, front: Boolean, done: (ByteArray?, String) -> Unit) = burst(ctx, front, 1, PhotoOpts(), { _, b -> done(b, "") }, { done(null, it) })
 
-    /** [n] fotos seguidas; [onShot] se llama por cada una en cuanto está lista. */
-    fun burst(ctx: Context, front: Boolean, n: Int, opts: PhotoOpts, onShot: (Int, ByteArray) -> Unit, onFail: (String) -> Unit) {
-        val rig = PhotoRig(ctx, front, opts.quality)
+    /** [n] fotos seguidas; [onShot] se llama por cada una en cuanto está lista. [lensId] fuerza un lente
+     *  concreto (ver [CamLens]); null = automático (la de mayor resolución). */
+    fun burst(ctx: Context, front: Boolean, n: Int, opts: PhotoOpts, onShot: (Int, ByteArray) -> Unit, onFail: (String) -> Unit, lensId: String? = null) {
+        val rig = PhotoRig(ctx, front, opts.quality, lensId)
         rig.add(PhotoRig.Job(n, opts, { i, _, b -> onShot(i, b) }, onFail))
     }
 

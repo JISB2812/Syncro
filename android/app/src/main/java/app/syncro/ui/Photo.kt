@@ -75,7 +75,10 @@ fun PhotoScreen() {
     var busy by remember { mutableStateOf(false) }
     var count by remember { mutableStateOf(1) }
     var msg by remember { mutableStateOf("") }
-    var front by remember { mutableStateOf(false) }
+    var frontMap by remember { mutableStateOf(mapOf<String, Boolean>()) }
+    fun frontFor(id: String) = frontMap[id] ?: false
+    fun setFront(id: String, v: Boolean) { frontMap = frontMap + (id to v) }
+    var lens by remember { mutableStateOf<String?>(null) } // lente de ESTE teléfono; null = automática (mejor cámara)
     var flash by remember { mutableStateOf("off") }
     var zoom by remember { mutableStateOf(1f) }
     var quality by remember { mutableStateOf("alta") }
@@ -118,7 +121,10 @@ fun PhotoScreen() {
         if (!granted) msg = "Sin permiso de cámara no se puede usar el visor ni tomar fotos aquí"
     }
 
-    var vFront by remember { mutableStateOf(false) }
+    var vFrontMap by remember { mutableStateOf(mapOf<String, Boolean>()) }
+    fun vFrontFor(id: String) = vFrontMap[id] ?: false
+    fun setVFront(id: String, v: Boolean) { vFrontMap = vFrontMap + (id to v) }
+    var vLens by remember { mutableStateOf<String?>(null) } // lente de ESTE teléfono; null = automática (mejor cámara)
     var vSecs by remember { mutableStateOf(8) }
     var vSel by remember { mutableStateOf(setOf(LOCAL)) }
     var vBusy by remember { mutableStateOf(false) }
@@ -129,12 +135,13 @@ fun PhotoScreen() {
         if (targets.isEmpty()) { vMsg = "Elige al menos un equipo"; return }
         if (LOCAL in targets && !camOk) { perm.launch(Manifest.permission.CAMERA); return }
         val remote = targets.filter { it != LOCAL }
-        val secs = vSecs; val front = vFront
+        val secs = vSecs
         vBusy = true; vMsg = if (remote.isNotEmpty()) "Pidiendo video a ${remote.size} equipo(s)…" else "Grabando $secs s…"
-        remote.forEach { e.sendCmd(it, if (front) "video_front" else "video_back", secs.toString()) }
+        remote.forEach { e.sendCmd(it, if (vFrontFor(it)) "video_front" else "video_back", secs.toString()) }
         if (remote.isNotEmpty()) vBusy = false
         if (LOCAL in targets) {
-            app.syncro.svc.VideoShot.capture(ctx, front, secs) { file, err ->
+            val front = vFrontFor(LOCAL)
+            app.syncro.svc.VideoShot.capture(ctx, front, secs, vLens) { file, err ->
                 if (file == null) { vMsg = err; vBusy = false; return@capture }
                 val name = app.syncro.svc.VideoShot.fileName(front)
                 val u = app.syncro.svc.VideoShot.save(ctx, name, file)
@@ -163,10 +170,10 @@ fun PhotoScreen() {
 
     // Visor: la cámara queda abierta mientras esta pantalla esté a la vista (la foto sale al instante, sin reabrirla).
     val wantView = LOCAL in sel && camOk
-    DisposableEffect(tex, front, quality, wantView) {
+    DisposableEffect(tex, frontFor(LOCAL), quality, wantView, lens) {
         val t = tex
         if (t != null && wantView) {
-            val r = PhotoRig(ctx, front, quality, t, { o, raw, rot -> vf = Triple(o, raw, rot) })
+            val r = PhotoRig(ctx, frontFor(LOCAL), quality, lens, view = t, onSize = { o, raw, rot -> vf = Triple(o, raw, rot) })
             rig = r
             onDispose { r.close(); if (rig === r) rig = null }
         } else onDispose { }
@@ -175,7 +182,7 @@ fun PhotoScreen() {
 
     fun shootLocal() {
         busy = true
-        val stamp = PhotoShot.stamp(); val n = count; val f = front; val o = opts()
+        val stamp = PhotoShot.stamp(); val n = count; val f = frontFor(LOCAL); val o = opts()
         val sink: (Int, Int, ByteArray) -> Unit = { i, total, jpg ->
             val name = PhotoShot.fileName(f, stamp, i, total)
             val ok = PhotoShot.save(ctx, name, jpg) != null
@@ -188,7 +195,7 @@ fun PhotoScreen() {
         val fail: (String) -> Unit = { err -> msg = err; busy = false }
         val r = rig
         if (r != null && r.add(PhotoRig.Job(n, o, sink, fail))) return
-        PhotoShot.burst(ctx, f, n, o, { i, b -> sink(i, n, b) }, fail)
+        PhotoShot.burst(ctx, f, n, o, { i, b -> sink(i, n, b) }, fail, lens)
     }
 
     fun shoot() {
@@ -196,12 +203,12 @@ fun PhotoScreen() {
         val targets = sel.filter { it == LOCAL || others.any { d -> d.id == it } }
         if (targets.isEmpty()) { msg = "Elige al menos un teléfono"; return }
         if (LOCAL in targets && !camOk) { perm.launch(Manifest.permission.CAMERA); return }
-        val o = opts(); val n = count; val f = front
+        val o = opts(); val n = count
         scope.launch {
             for (k in timer downTo 1) { msg = "Foto en $k…"; delay(1000) }
             msg = if (n > 1) "Tomando $n fotos…" else "Tomando foto…"
             val arg = "$n|${o.encode()}"
-            targets.filter { it != LOCAL }.forEach { e.sendCmd(it, if (f) "photo_front" else "photo_back", arg) }
+            targets.filter { it != LOCAL }.forEach { e.sendCmd(it, if (frontFor(it)) "photo_front" else "photo_back", arg) }
             if (LOCAL in targets) shootLocal()
         }
     }
@@ -321,9 +328,19 @@ fun PhotoScreen() {
                     others.forEach { d -> FilterChip(d.id in sel, { sel = if (d.id in sel) sel - d.id else sel + d.id }, { Text(d.name) }) }
                 }
                 if (others.isEmpty()) Text("Otros teléfonos con Syncro conectados aparecerán aquí.", style = MaterialTheme.typography.bodySmall)
-                OptRow("Cámara") {
-                    FilterChip(!front, { front = false }, { Text("Trasera") }, leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp)) })
-                    FilterChip(front, { front = true }, { Text("Frontal") }, leadingIcon = { Icon(Icons.Outlined.CameraFront, null, Modifier.size(18.dp)) })
+                val camTargets = listOf(LOCAL to "Este teléfono") + others.map { it.id to it.name }
+                camTargets.filter { it.first in sel }.forEach { (id, name) ->
+                    OptRow("Cámara — $name") {
+                        FilterChip(!frontFor(id), { setFront(id, false) }, { Text("Trasera") }, leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp)) })
+                        FilterChip(frontFor(id), { setFront(id, true) }, { Text("Frontal") }, leadingIcon = { Icon(Icons.Outlined.CameraFront, null, Modifier.size(18.dp)) })
+                    }
+                    if (id == LOCAL) {
+                        val lensOpts = remember(frontFor(LOCAL)) { app.syncro.svc.CamLens.list(ctx, frontFor(LOCAL)) }
+                        if (lensOpts.size > 1) OptRow("Lente (este teléfono)") {
+                            FilterChip(lens == null, { lens = null }, { Text("Automática (mejor)") })
+                            lensOpts.forEach { lo -> FilterChip(lens == lo.id, { lens = lo.id }, { Text(lo.label) }) }
+                        }
+                    }
                 }
                 OptRow("Flash") { listOf("off" to "Apagado", "auto" to "Auto", "on" to "Encendido").forEach { (k, l) -> FilterChip(flash == k, { flash = k }, { Text(l) }) } }
                 OptRow("Temporizador") { listOf(0 to "Sin", 3 to "3 s", 10 to "10 s").forEach { (k, l) -> FilterChip(timer == k, { timer = k }, { Text(l) }) } }
@@ -351,7 +368,7 @@ fun PhotoScreen() {
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Los ajustes también se aplican a los teléfonos que elijas (si su cámara no soporta algo, lo ignoran).", style = MaterialTheme.typography.bodySmall)
+                Text("Flash, temporizador, fotos seguidas, calidad, zoom y HDR se aplican a todos los equipos elegidos (si su cámara no soporta algo, lo ignora). La cámara frontal/trasera, y el lente si hay varios, se eligen por equipo, arriba (en equipos remotos siempre se usa su mejor cámara trasera o frontal).", style = MaterialTheme.typography.bodySmall)
             }
 
             // ---- Última foto de este teléfono ----
@@ -384,9 +401,19 @@ fun PhotoScreen() {
                     FilterChip(LOCAL in vSel, { vSel = if (LOCAL in vSel) vSel - LOCAL else vSel + LOCAL }, { Text("Este teléfono") })
                     others.forEach { d -> FilterChip(d.id in vSel, { vSel = if (d.id in vSel) vSel - d.id else vSel + d.id }, { Text(d.name) }) }
                 }
-                OptRow("Cámara") {
-                    FilterChip(!vFront, { vFront = false }, { Text("Trasera") }, leadingIcon = { Icon(Icons.Outlined.Videocam, null, Modifier.size(18.dp)) })
-                    FilterChip(vFront, { vFront = true }, { Text("Frontal") }, leadingIcon = { Icon(Icons.Outlined.CameraFront, null, Modifier.size(18.dp)) })
+                val vCamTargets = listOf(LOCAL to "Este teléfono") + others.map { it.id to it.name }
+                vCamTargets.filter { it.first in vSel }.forEach { (id, name) ->
+                    OptRow("Cámara — $name") {
+                        FilterChip(!vFrontFor(id), { setVFront(id, false) }, { Text("Trasera") }, leadingIcon = { Icon(Icons.Outlined.Videocam, null, Modifier.size(18.dp)) })
+                        FilterChip(vFrontFor(id), { setVFront(id, true) }, { Text("Frontal") }, leadingIcon = { Icon(Icons.Outlined.CameraFront, null, Modifier.size(18.dp)) })
+                    }
+                    if (id == LOCAL) {
+                        val vLensOpts = remember(vFrontFor(LOCAL)) { app.syncro.svc.CamLens.list(ctx, vFrontFor(LOCAL)) }
+                        if (vLensOpts.size > 1) OptRow("Lente (este teléfono)") {
+                            FilterChip(vLens == null, { vLens = null }, { Text("Automática (mejor)") })
+                            vLensOpts.forEach { lo -> FilterChip(vLens == lo.id, { vLens = lo.id }, { Text(lo.label) }) }
+                        }
+                    }
                 }
                 OptRow("Duración") { listOf(5, 8, 15, 30).forEach { k -> FilterChip(vSecs == k, { vSecs = k }, { Text("${k}s") }) } }
                 SBtn(if (vBusy) "Grabando…" else if (LOCAL in vSel) "Grabar video" else "Pedir video", Modifier.fillMaxWidth(), icon = Icons.Outlined.Videocam, primary = true) { if (!vBusy) shootVideo() }
