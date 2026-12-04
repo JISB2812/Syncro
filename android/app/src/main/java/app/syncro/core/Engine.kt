@@ -170,6 +170,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
         if (!running.compareAndSet(false, true)) return
         pool.execute { listenLoop() }
         pool.execute { dialLoop() }
+        pool.execute { upgradeLoop() }
         pool.execute { while (running.get()) { runCatching { automationTick() }; Thread.sleep(5000) } }
     }
 
@@ -221,6 +222,39 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
 
     /** Fuerza reintento inmediato (p. ej. al cambiar de red). */
     fun kick() { pool.execute { /* el bucle reintenta solo */ } }
+
+    /**
+     * Si ya hay sesión pero quedó por Tailscale (a veces más lenta, por relé DERP) y hay un
+     * candidato de LAN disponible, intenta pasar a la LAN. No corta nada a mano: register()
+     * reemplaza la sesión vieja sola, y los envíos en curso se reanudan solos sobre la nueva
+     * conexión (misma lógica que ya usa una reconexión normal).
+     */
+    private val lastUpgrade = ConcurrentHashMap<String, Long>()
+    private fun upgradeLoop() {
+        while (running.get()) {
+            Thread.sleep(20_000)
+            val todo = peers.values.filter { p ->
+                val s = sessions[p.id]
+                s != null && p.id !in dialing && isTs(s.c.remoteIp) &&
+                    System.currentTimeMillis() - (lastUpgrade[p.id] ?: 0L) > 45_000
+            }
+            for (p in todo) {
+                lastUpgrade[p.id] = System.currentTimeMillis()
+                if (!dialing.add(p.id)) continue
+                pool.execute {
+                    try {
+                        for ((host, port) in candidates(p)) {
+                            if (isTs(host)) continue // solo candidatos de LAN: a Tailscale ya estamos conectados
+                            val c = runCatching { dial(host, port) }.getOrNull() ?: continue
+                            if (c.peerFp != p.fp) { c.close(); continue }
+                            serve(c, null)
+                            break
+                        }
+                    } finally { dialing.remove(p.id) }
+                }
+            }
+        }
+    }
 
     private fun isTs(ip: String): Boolean {
         val p = ip.split(".").mapNotNull { it.toIntOrNull() }

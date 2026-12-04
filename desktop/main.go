@@ -104,6 +104,7 @@ func main() {
 		fatal("No se pudo abrir el puerto 47800: " + err.Error())
 	}
 	go e.DialLoop()
+	go e.UpgradeLoop()
 	e.Discovery()
 	go clipboardWatch(e.OnLocalClip, e.OnLocalClipImage)
 	cleanupOldBinary()

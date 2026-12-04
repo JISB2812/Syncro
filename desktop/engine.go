@@ -301,6 +301,51 @@ func (e *Engine) DialLoop() {
 	}
 }
 
+// Bucle de mejora de ruta: si ya hay sesión pero quedó establecida por Tailscale (a veces más
+// lenta, por relé DERP) y hay un candidato de LAN disponible, intenta pasar a la LAN. No corta
+// nada a mano: register() reemplaza la sesión vieja sola, y los envíos en curso se reanudan
+// solos sobre la nueva conexión (misma lógica que ya usa una reconexión normal).
+func (e *Engine) UpgradeLoop() {
+	last := map[string]time.Time{}
+	for {
+		time.Sleep(20 * time.Second)
+		e.mu.Lock()
+		var todo []*Peer
+		for id, p := range e.peers {
+			s, ok := e.sessions[id]
+			if !ok || e.dialing[id] || !isTailscale(s.C.RemoteIP()) || time.Since(last[id]) < 45*time.Second {
+				continue
+			}
+			todo = append(todo, p)
+		}
+		e.mu.Unlock()
+		for _, p := range todo {
+			last[p.ID] = time.Now()
+			e.mu.Lock()
+			e.dialing[p.ID] = true
+			e.mu.Unlock()
+			go func(p *Peer) {
+				defer func() { e.mu.Lock(); delete(e.dialing, p.ID); e.mu.Unlock() }()
+				for _, a := range e.candidateAddrs(p) {
+					if h, _, err := net.SplitHostPort(a); err == nil && isTailscale(h) {
+						continue // solo candidatos de LAN: a Tailscale ya estamos conectados
+					}
+					c, err := e.dial(a)
+					if err != nil {
+						continue
+					}
+					if c.PeerFP != p.FP {
+						c.Close()
+						continue
+					}
+					e.serve(c, nil)
+					return
+				}
+			}(p)
+		}
+	}
+}
+
 func (e *Engine) candidateAddrs(p *Peer) []string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
