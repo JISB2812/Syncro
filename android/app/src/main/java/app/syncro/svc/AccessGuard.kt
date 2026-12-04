@@ -75,10 +75,10 @@ object AccessGuard {
         if (!wanted(c)) return
         val now = SystemClock.elapsedRealtime()
         if (missingSince == 0L) { missingSince = now; return }          // margen: Android puede tardar en enlazarla al arrancar
-        if (now - missingSince < 20_000) return
+        if (now - missingSince < 6_000) return
         if (canSelfEnable(c)) {
-            if (now - lastFix > 30_000 && selfEnable(c)) return
-            if (now - missingSince < 120_000) return                     // dale tiempo a enlazarse antes de avisar
+            if (now - lastFix > 10_000 && selfEnable(c)) return
+            if (now - missingSince < 45_000) return                      // dale tiempo a enlazarse antes de avisar
         }
         notifyLost(c)
     }

@@ -14,6 +14,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.IBinder
+import android.database.ContentObserver
+import android.provider.Settings
 import app.syncro.App
 import app.syncro.R
 import app.syncro.core.Discovered
@@ -36,6 +38,7 @@ class SyncroService : Service() {
     private var nsd: Nsd? = null
     private var mlock: WifiManager.MulticastLock? = null
     private var netCb: ConnectivityManager.NetworkCallback? = null
+    private var accessObserver: ContentObserver? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -67,8 +70,18 @@ class SyncroService : Service() {
             PhotoBackup.apply(this@SyncroService); Bubble.apply(this@SyncroService)
             e.state.map { it.x.photoBackup to it.x.bubble }.distinctUntilChanged().collect { PhotoBackup.apply(this@SyncroService); Bubble.apply(this@SyncroService) }
         }
-        // accesibilidad: la reactiva sola (con permiso) o avisa si Android la apagó
+        // accesibilidad: la reactiva sola (con permiso) o avisa si Android la apagó; sondeo cada 15 s de respaldo…
         scope.launch { delay(8_000); while (true) { runCatching { AccessGuard.check(this@SyncroService) }; delay(15_000) } }
+        // …y además al instante en cuanto Android cambia la lista de servicios de accesibilidad (no hay que esperar el sondeo).
+        val obs = object : ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { runCatching { AccessGuard.check(this@SyncroService) } }
+        }
+        runCatching {
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, obs)
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED), false, obs)
+        }
+        accessObserver = obs
+        AccessWatchdog.schedule(this)
         scope.launch { delay(20_000); while (true) { AppUpdater.check(this@SyncroService); delay(6 * 3600_000L) } }
     }
 
@@ -92,6 +105,7 @@ class SyncroService : Service() {
         nsd?.stop()
         runCatching { mlock?.release() }
         runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(netCb!!) }
+        accessObserver?.let { runCatching { contentResolver.unregisterContentObserver(it) } }
         super.onDestroy()
     }
 
@@ -186,6 +200,7 @@ class BootReceiver : BroadcastReceiver() {
         // tras reiniciar o actualizar, algunas marcas apagan la accesibilidad: se reactiva al instante si hay permiso
         runCatching { if (AccessGuard.wanted(context) && AccessGuard.canSelfEnable(context) && !AccessGuard.enabledInSettings(context)) AccessGuard.selfEnable(context) }
         SyncroService.start(context)
+        AccessWatchdog.schedule(context)
     }
 }
 

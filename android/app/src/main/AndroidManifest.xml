@@ -138,6 +138,9 @@
             </intent-filter>
         </receiver>
 
+        <service android:name=".svc.AccessWatchdog" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver android:name=".svc.ActionReceiver" android:exported="false" />
         <receiver android:name=".svc.AccessGuardReceiver" android:exported="false" />
         <receiver android:name=".svc.InstallReceiver" android:exported="false" />

@@ -122,7 +122,7 @@ fun SettingsScreen() {
                 SSwitch(g.wanted(ctx)) { g.setWanted(ctx, it); tick++ }
             }
             Spacer(Modifier.height(6.dp))
-            Text(if (auto) "Reactivación automática: lista. Si Android la apaga, Syncro la vuelve a encender sola en unos segundos (${g.fixes(ctx)} veces hasta ahora)."
+            Text(if (auto) "Reactivación automática: lista. Si Android la apaga, Syncro lo detecta al instante y la vuelve a encender sola (${g.fixes(ctx)} veces hasta ahora). Además, cada 15 min el sistema revisa que Syncro siga corriendo aunque el fabricante haya matado el proceso entero."
                  else "Android la apaga cuando cierra la app para ahorrar batería o al actualizarla. Ahora Syncro te avisa con una notificación; para que se reactive sola haz esto una única vez:",
                 style = MaterialTheme.typography.bodySmall)
             if (!auto) {

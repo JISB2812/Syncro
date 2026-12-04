@@ -36,6 +36,7 @@ class App : Application() {
         app.syncro.core.TvHub.engine = engine
         app.syncro.core.SyncPrefs.load(filesDir).let { (on, p) -> if (on) engine.syncConfigure(app.syncro.ui.syncFolder(this, p)) }
         SyncroService.start(this)
+        app.syncro.svc.AccessWatchdog.schedule(this)
     }
 
     companion object {
