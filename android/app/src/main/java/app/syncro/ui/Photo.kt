@@ -130,6 +130,13 @@ fun PhotoScreen() {
     var vBusy by remember { mutableStateOf(false) }
     var vMsg by remember { mutableStateOf("") }
     var vLast by remember { mutableStateOf<Pair<String, android.net.Uri>?>(null) }
+    var vOpenFilter by remember { mutableStateOf(0) }
+    var vMaxShown by remember { mutableStateOf(60) }
+    var vPicked by remember { mutableStateOf<Set<Uri>?>(null) }
+    var vCutMine by remember { mutableStateOf(prefs.getLong("videoCutMine", 0L)) }
+    var vCutRecv by remember { mutableStateOf(prefs.getLong("videoCutRecv", 0L)) }
+    var vHidden by remember { mutableStateOf(prefs.getStringSet("videoHidden", emptySet())!!.toSet()) }
+    fun saveVideoCuts() { prefs.edit().putLong("videoCutMine", vCutMine).putLong("videoCutRecv", vCutRecv).putStringSet("videoHidden", vHidden).apply() }
     fun shootVideo() {
         val targets = vSel.filter { it == LOCAL || others.any { d -> d.id == it } }
         if (targets.isEmpty()) { vMsg = "Elige al menos un equipo"; return }
@@ -215,6 +222,10 @@ fun PhotoScreen() {
 
     val histKey = "$tick/${st.photoPrev.size}/${st.transfers.size}/${st.transfers.firstOrNull()?.state}"
     val hist by produceState(emptyList<GPhoto>(), histKey) { value = withContext(Dispatchers.IO) { loadPhotoHistory(ctx, 400) } }
+    val vHistKey = "$vLast/${st.transfers.size}/${st.transfers.firstOrNull()?.state}"
+    val vHist by produceState(emptyList<GVideo>(), vHistKey) { value = withContext(Dispatchers.IO) { loadVideoHistory(ctx, 200) } }
+    val vVis = vHist.filter { it.ts > (if (it.mine) vCutMine else vCutRecv) && it.uri.toString() !in vHidden }
+    val vFiltered = vVis.filter { when (vOpenFilter) { 1 -> it.mine; 2 -> !it.mine; else -> true } }
 
     open?.let { p -> PhotoViewer(p, { open = null }, { tick++ }, { msg = it }) }
 
@@ -435,6 +446,65 @@ fun PhotoScreen() {
             }
             if (others.any { true }) SCard {
                 Text("Los videos pedidos a otro equipo llegan sin avisos a Descargas/Syncro/Videos. Ábrelos desde Archivos.", style = MaterialTheme.typography.bodySmall)
+            }
+            // ---- Historial de videos ----
+            if (histLock && !histUnlocked) {
+                SCard {
+                    Icon(Icons.Outlined.Fingerprint, null, Modifier.size(32.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text("El historial de videos está protegido con huella o PIN.", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    SBtn("Verificar", icon = Icons.Outlined.Fingerprint, primary = true) { guardHist {} }
+                }
+            } else {
+                val vsm = vPicked
+                SCard {
+                    Text("${if (vsm == null) vFiltered.size else "${vsm.size} de ${vFiltered.size}"} videos", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    OptRow("Mostrar") { listOf(0 to "Todos", 1 to "Grabados aquí", 2 to "Recibidos").forEach { (k, l) -> FilterChip(vOpenFilter == k, { vOpenFilter = k; vMaxShown = 60 }, { Text(l) }) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SBtn(if (vsm == null) "Seleccionar" else "Cancelar", Modifier.weight(1f), small = true, icon = if (vsm == null) Icons.Outlined.CheckCircle else Icons.Outlined.Close) { vPicked = if (vsm == null) emptySet() else null }
+                        if (vHidden.isNotEmpty() || vCutMine > 0 || vCutRecv > 0) SBtn("Volver a mostrar todos", Modifier.weight(1f), small = true) { vCutMine = 0; vCutRecv = 0; vHidden = emptySet(); saveVideoCuts() }
+                    }
+                    if (vsm != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SBtn("Todo", Modifier.weight(1f), small = true) { vPicked = vFiltered.map { it.uri }.toSet() }
+                            SBtn("Compartir (${vsm.size})", Modifier.weight(1f), small = true, icon = Icons.Outlined.Share) {
+                                if (vsm.isNotEmpty()) runCatching {
+                                    val it0 = Intent(Intent.ACTION_SEND_MULTIPLE).setType("video/mp4").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(vsm.toList()))
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    ctx.startActivity(Intent.createChooser(it0, "Compartir videos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }
+                            }
+                            SBtn("Borrar (${vsm.size})", Modifier.weight(1f), small = true, icon = Icons.Outlined.Delete) {
+                                if (vsm.isNotEmpty()) guardHist {
+                                    val n = deleteVideos(ctx, vFiltered.filter { it.uri in vsm })
+                                    vPicked = null; vMsg = "$n video(s) borrados del teléfono"
+                                }
+                            }
+                        }
+                    }
+                }
+                SCard {
+                    if (vFiltered.isEmpty()) Text("No hay videos. Los que grabes aquí y los que lleguen de otros equipos aparecerán en esta lista.", style = MaterialTheme.typography.bodySmall)
+                    else {
+                        val vShown = vFiltered.take(vMaxShown)
+                        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            vShown.forEach { v ->
+                                VideoThumb(v, Modifier.weight(1f).aspectRatio(1f).combinedClickable(
+                                    onClick = { if (vsm == null) openVideo(ctx, v) else vPicked = if (v.uri in vsm) vsm - v.uri else vsm + v.uri },
+                                    onLongClick = { if (vsm == null) vPicked = setOf(v.uri) }
+                                ), marked = vsm?.let { v.uri in it })
+                            }
+                            repeat((3 - vShown.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
+                        }
+                        if (vFiltered.size > vMaxShown) {
+                            Spacer(Modifier.height(8.dp))
+                            SBtn("Ver más (${vFiltered.size - vMaxShown})", Modifier.fillMaxWidth(), small = true) { vMaxShown += 60 }
+                        }
+                    }
+                }
             }
         } else if (histLock && !histUnlocked) {
             SCard {
