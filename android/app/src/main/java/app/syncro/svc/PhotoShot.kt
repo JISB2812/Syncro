@@ -32,9 +32,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Opciones de una foto. En la red viajan como «flash|zoom|calidad|hdr» (tras el número de fotos). */
 data class PhotoOpts(val flash: String = "off", val zoom: Float = 1f, val quality: String = "alta", val hdr: Boolean = false) {
     fun encode() = "$flash|$zoom|$quality|${if (hdr) 1 else 0}"
-    /** Tope de megapíxeles según la calidad elegida. «Alta» ya casi no recorta: solo sensores de más de 32 MP
-     *  (habituales en teléfonos con óptica Leica/50 MP) se benefician de pasar a «Máxima» para su resolución nativa. */
-    val maxPixels: Long get() = when (quality) { "rapida" -> 12_000_000L; "maxima" -> Long.MAX_VALUE; else -> 32_000_000L }
+    /** Tope de megapíxeles según la calidad elegida. «Alta» (≈16 MP) es el equilibrio entre detalle y tiempo de captura/envío:
+     *  con 32 MP el procesado y la subida tardaban mucho; «Máxima» da la resolución nativa del sensor. */
+    val maxPixels: Long get() = when (quality) { "rapida" -> 8_500_000L; "maxima" -> Long.MAX_VALUE; else -> 16_000_000L }
     companion object {
         fun parse(s: String): PhotoOpts {
             val p = s.split("|")
@@ -54,7 +54,8 @@ data class PhotoOpts(val flash: String = "off", val zoom: Float = 1f, val qualit
  */
 class PhotoRig(private val ctx: Context, private val front: Boolean, val quality: String = "alta", private val lensId: String? = null,
                private val view: SurfaceTexture? = null,
-               private val onSize: ((Size, Size, Int) -> Unit)? = null, private val onClosed: (PhotoRig) -> Unit = {}) {
+               private val onSize: ((Size, Size, Int) -> Unit)? = null, private val onError: ((String) -> Unit)? = null,
+               private val onClosed: (PhotoRig) -> Unit = {}) {
     class Job(val count: Int, val opts: PhotoOpts, val sink: (Int, Int, ByteArray) -> Unit, val fail: (String) -> Unit)
 
     private val th = HandlerThread("photo").apply { start() }
@@ -84,6 +85,7 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
     private var zoomMin = 1f
     private var zoomMax = 1f
     @Volatile private var zoom = 1f
+    private var openTries = 0
 
     /** Rango de zoom de esta cámara (se conoce al abrirla). */
     @Volatile var zoomRange: ClosedFloatingPointRange<Float> = 1f..1f; private set
@@ -123,6 +125,8 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
 
     @SuppressLint("MissingPermission")
     private fun openCamera() {
+        // Reintento tras "cámara en uso": al cambiar de trasera a frontal la anterior aún se está cerrando.
+        runCatching { jr?.close() }; runCatching { pr?.close() }; runCatching { viewSurface?.release() }; viewSurface = null
         val cm = ctx.getSystemService(CameraManager::class.java)
         val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
         // Lente pedido si sigue siendo válido para este lado; si no, la de mayor resolución ("mejor cámara");
@@ -182,7 +186,12 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
                     }.onFailure { failAll("No se pudo configurar la cámara") }
                 }
                 override fun onDisconnected(c: CameraDevice) { failAll("La cámara se desconectó") }
-                override fun onError(c: CameraDevice, e: Int) { failAll("Error de cámara ($e)") }
+                override fun onError(c: CameraDevice, e: Int) {
+                    if ((e == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE || e == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) && openTries < 4 && !closed) {
+                        openTries++; runCatching { c.close() }; dev = null
+                        h.postDelayed({ if (!closed) openCamera() }, 500L * openTries)
+                    } else failAll(if (e == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE || e == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) "La cámara está en uso por otra app" else "Error de cámara ($e)")
+                }
             }, h)
         }.onFailure { failAll("No se pudo abrir la cámara") }
     }
@@ -240,11 +249,17 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
                     if (o.hdr && hdrOk) { set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_USE_SCENE_MODE); set(CaptureRequest.CONTROL_SCENE_MODE, CaptureRequest.CONTROL_SCENE_MODE_HDR) }
                     // Sin esto, Camera2 entrega el still en modo "rápido": colores planos y poco contraste frente a lo que
                     // muestra la app de cámara del fabricante (que sí usa su propio color/tonemap de alta calidad).
-                    set(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_HIGH_QUALITY)
-                    if (hqAberration) set(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY)
-                    if (hqTonemap) set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_HIGH_QUALITY)
-                    if (hqNr) set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
-                    if (hqEdge) set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+                    // En «Rápida» se omite: el procesado de alta calidad (sobre todo ruido y bordes) es lo que más tarda en cada disparo.
+                    if (o.quality != "rapida") {
+                        set(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_HIGH_QUALITY)
+                        if (hqAberration) set(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY)
+                        if (hqTonemap) set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_HIGH_QUALITY)
+                        if (hqNr) set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+                        if (hqEdge) set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+                    } else {
+                        set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_FAST)
+                        set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_FAST)
+                    }
                 }
                 s.capture(rq.build(), null, h)
                 h.removeCallbacks(shotTimeout); h.postDelayed(shotTimeout, 8000)
@@ -285,7 +300,7 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
         h.removeCallbacksAndMessages(null)
         runCatching { sess?.close() }; runCatching { dev?.close() }; runCatching { jr?.close() }; runCatching { pr?.close() }; runCatching { viewSurface?.release() }
         th.quitSafely()
-        if (err != null) pend.forEach { runCatching { it.fail(err) } }
+        if (err != null) { pend.forEach { runCatching { it.fail(err) } }; if (pend.isEmpty()) runCatching { onError?.invoke(err) } }
         onClosed(this)
     }
 }

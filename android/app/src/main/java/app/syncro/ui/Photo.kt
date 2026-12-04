@@ -180,7 +180,7 @@ fun PhotoScreen() {
     DisposableEffect(tex, frontFor(LOCAL), quality, wantView, lens) {
         val t = tex
         if (t != null && wantView) {
-            val r = PhotoRig(ctx, frontFor(LOCAL), quality, lens, view = t, onSize = { o, raw, rot -> vf = Triple(o, raw, rot) })
+            val r = PhotoRig(ctx, frontFor(LOCAL), quality, lens, view = t, onSize = { o, raw, rot -> vf = Triple(o, raw, rot) }, onError = { err -> msg = err })
             rig = r
             onDispose { r.close(); if (rig === r) rig = null }
         } else onDispose { }
@@ -366,7 +366,7 @@ fun PhotoScreen() {
                 if (adv) {
                     Spacer(Modifier.height(8.dp))
                     OptRow("Calidad") { listOf("rapida" to "Rápida", "alta" to "Alta", "maxima" to "Máxima").forEach { (k, l) -> FilterChip(quality == k, { quality = k }, { Text(l) }) } }
-                    Text(when (quality) { "rapida" -> "≈8 MP: se envía más rápido."; "maxima" -> "Resolución completa del sensor: pesa más y tarda más en enviarse."; else -> "Hasta 20 MP: buena calidad y envío razonable." }, style = MaterialTheme.typography.bodySmall)
+                    Text(when (quality) { "rapida" -> "≈8 MP: se envía más rápido."; "maxima" -> "Resolución completa del sensor: pesa más y tarda más en enviarse."; else -> "≈16 MP: buena calidad y envío razonable." }, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(10.dp))
                     val zr = rig?.zoomRange
                     OptRow("Zoom") { listOf(1f, 2f, 3f, 5f).filter { zr == null || it <= zr.endInclusive }.forEach { z -> FilterChip(zoom == z, { zoom = z }, { Text("${z.toInt()}×") }) } }
