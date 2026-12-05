@@ -51,6 +51,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Syncro"
         android:supportsRtl="true"
+        android:largeHeap="true"
         android:allowBackup="false"
         android:usesCleartextTraffic="false">
 

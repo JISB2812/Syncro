@@ -368,3 +368,6 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - **Errores visibles:** si la cámara elegida no se puede abrir, ahora lo dice en la pantalla Foto (antes quedaba en silencio y parecía que solo funcionaba la trasera).
 - **Fotos más rápidas:** «Alta» pasa de hasta 32 MP a ≈16 MP (mucho menos tiempo de procesado y de envío); «Rápida» (≈8 MP) omite el procesado de alta calidad en cada disparo. «Máxima» sigue dando la resolución nativa.
 - **Si la frontal sigue sin salir:** el mensaje en Foto dirá la causa (p. ej. «cámara en uso por otra app» o «no tiene cámara frontal»).
+
+## 37. Novedades v2.24.1 (fotos sin errores de memoria)
+- Corregido el cierre por «OutOfMemoryError» al tomar fotos seguidas: Syncro ahora pide más memoria a Android y, si aun así falta, avisa «Memoria insuficiente» en vez de cerrarse.

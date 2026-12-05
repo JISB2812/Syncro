@@ -280,7 +280,13 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
 
     private fun onJpeg(rd: ImageReader) {
         val img = runCatching { rd.acquireNextImage() }.getOrNull() ?: return
-        val bytes = try { val b = img.planes[0].buffer; ByteArray(b.remaining()).also { b.get(it) } } finally { img.close() }
+        val bytes = try { val b = img.planes[0].buffer; ByteArray(b.remaining()).also { b.get(it) } }
+            catch (_: OutOfMemoryError) { System.gc(); null } // memoria llena: no tumba la cámara, solo esa foto
+            finally { img.close() }
+        if (bytes == null) {
+            if (inFlight) { inFlight = false; h.removeCallbacks(shotTimeout); failAll("Memoria insuficiente para la foto; cierra otras apps e inténtalo de nuevo") }
+            return
+        }
         if (!inFlight) return
         inFlight = false; h.removeCallbacks(shotTimeout)
         val job = cur ?: return
