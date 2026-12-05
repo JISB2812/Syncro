@@ -86,6 +86,10 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
     private var zoomMax = 1f
     @Volatile private var zoom = 1f
     private var openTries = 0
+    private var attemptNo = 0
+    private var retries = 0
+    private var safe = false
+    private val failedIds = HashSet<String>()
 
     /** Rango de zoom de esta cámara (se conoce al abrirla). */
     @Volatile var zoomRange: ClosedFloatingPointRange<Float> = 1f..1f; private set
@@ -131,14 +135,16 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
         val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
         // Lente pedido si sigue siendo válido para este lado; si no, la de mayor resolución ("mejor cámara");
         // como último respaldo, la primera que haya (equipos de una sola cámara por lado).
-        val id = lensId?.takeIf { lid -> runCatching { cm.getCameraCharacteristics(lid).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
+        val id0 = lensId?.takeIf { lid -> runCatching { cm.getCameraCharacteristics(lid).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
             ?: CamLens.best(ctx, front)
             ?: runCatching { cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrNull()
+        val id = if (id0 != null && id0 in failedIds) CamLens.list(ctx, front).firstOrNull { it.id !in failedIds }?.id ?: id0 else id0
+        val my = ++attemptNo
         if (id == null) { failAll(if (front) "Este equipo no tiene cámara frontal" else "Este equipo no tiene cámara trasera"); return }
         if (ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { failAll("Falta el permiso de cámara de Syncro"); return }
         val ch = cm.getCameraCharacteristics(id)
         val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-        val cap = PhotoOpts(quality = quality).maxPixels
+        val cap = if (safe) minOf(PhotoOpts(quality = quality).maxPixels, 8_500_000L) else PhotoOpts(quality = quality).maxPixels
         val size = map?.getOutputSizes(ImageFormat.JPEG)?.filter { it.width.toLong() * it.height <= cap }
             ?.maxByOrNull { it.width.toLong() * it.height } ?: Size(1280, 720)
         val ar = size.width.toDouble() / size.height
@@ -166,34 +172,44 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
             val swapped = (sensor + rotationDeg()) % 180 != 0
             onSize?.invoke(if (swapped) Size(pv.height, pv.width) else pv, pv, rotationDeg())
         }
-        h.postDelayed({ if (dev == null) failAll("La cámara tardó demasiado (¿está en uso por otra app?)") }, 9000)
+        h.postDelayed({ if (my == attemptNo && dev == null) retryOrFail(id, "La cámara tardó demasiado en abrirse (¿está en uso por otra app?)") }, 9000)
         runCatching {
             cm.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(c: CameraDevice) {
-                    if (closed) { runCatching { c.close() }; return }
+                    if (closed || my != attemptNo) { runCatching { c.close() }; return }
                     dev = c
                     runCatching {
                         val outs = listOfNotNull(p.surface, j.surface, viewSurface)
                         c.createCaptureSession(outs, object : CameraCaptureSession.StateCallback() {
                             override fun onConfigured(s: CameraCaptureSession) {
-                                if (closed) { runCatching { s.close() }; return }
+                                if (closed || my != attemptNo) { runCatching { s.close() }; return }
                                 sess = s
                                 startPreview(first = true)
-                                h.postDelayed({ if (!ready) { ready = true; pump() } }, 1500) // tope de espera de AE/AF
+                                h.postDelayed({ if (!ready) { ready = true; pump() } }, if (view == null) 900 else 1500) // tope de espera de AE/AF (más corto sin visor, para soltar la cámara antes)
                             }
-                            override fun onConfigureFailed(s: CameraCaptureSession) { failAll("No se pudo configurar la cámara") }
+                            override fun onConfigureFailed(s: CameraCaptureSession) { if (my == attemptNo) retryOrFail(id, "No se pudo configurar la cámara " + (if (front) "frontal" else "trasera") + " (id $id)") }
                         }, h)
-                    }.onFailure { failAll("No se pudo configurar la cámara") }
+                    }.onFailure { retryOrFail(id, "No se pudo configurar la cámara " + (if (front) "frontal" else "trasera") + " (id $id)") }
                 }
-                override fun onDisconnected(c: CameraDevice) { failAll("La cámara se desconectó") }
+                override fun onDisconnected(c: CameraDevice) { if (my == attemptNo) retryOrFail(id, "La cámara se desconectó") }
                 override fun onError(c: CameraDevice, e: Int) {
                     if ((e == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE || e == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) && openTries < 4 && !closed) {
                         openTries++; runCatching { c.close() }; dev = null
                         h.postDelayed({ if (!closed) openCamera() }, 500L * openTries)
-                    } else failAll(if (e == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE || e == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) "La cámara está en uso por otra app" else "Error de cámara ($e)")
+                    } else if (my == attemptNo) retryOrFail(id, if (e == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE || e == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) "La cámara está en uso por otra app" else "Error de cámara ($e) al abrir la " + (if (front) "frontal" else "trasera") + " (id $id)")
                 }
             }, h)
-        }.onFailure { failAll("No se pudo abrir la cámara") }
+        }.onFailure { retryOrFail(id, "No se pudo abrir la cámara (" + (it.message ?: "sin detalle") + ")") }
+    }
+
+    /** Si una cámara no abre o no configura (típico de algunas frontales con 16–32 MP), reintenta con otro lente y ≤8,5 MP antes de rendirse. */
+    private fun retryOrFail(id: String, msg: String) {
+        if (closed) return
+        if (retries < 2) {
+            retries++; failedIds += id; safe = true
+            runCatching { sess?.close() }; runCatching { dev?.close() }; sess = null; dev = null; ready = false; frames = 0
+            h.postDelayed({ if (!closed) openCamera() }, 300)
+        } else failAll(msg)
     }
 
     /** (Re)inicia la vista previa continua (también la usa el visor); [first] activa la espera de AE/AF. */
@@ -221,7 +237,8 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
         if (closed || !ready) return
         if (cur == null) cur = synchronized(lock) { jobs.removeFirstOrNull() }.also { curIdx = 0 }
         val job = cur
-        if (job == null) { h.removeCallbacks(idleTask); if (view == null) h.postDelayed(idleTask, 1500); return }
+        // Sin visor (foto pedida por otro equipo) se cierra casi de inmediato: ahí es donde se ve el indicador de cámara de Android.
+        if (job == null) { h.removeCallbacks(idleTask); if (view == null) h.postDelayed(idleTask, 250); return }
         h.removeCallbacks(idleTask)
         if (!inFlight && curIdx < job.count) shoot(job)
     }
@@ -402,7 +419,7 @@ class PhotoService : Service() {
         val front = intent.getBooleanExtra("front", false)
         val count = intent.getIntExtra("count", 1).coerceIn(1, 10)
         val opts = PhotoOpts.parse(intent.getStringExtra("opts") ?: "")
-        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(R.drawable.ic_stat).setContentTitle("Syncro").setOngoing(true).build()
+        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).setContentTitle("Syncro").setOngoing(true).build()
         runCatching { startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) }.onFailure { stopSelf(); return START_NOT_STICKY }
         val e = App.engine
         val stamp = PhotoShot.stamp()
@@ -420,6 +437,7 @@ class PhotoService : Service() {
             }
         }, { err ->
             e.toast("Foto remota: $err")
+            if (peer.isNotEmpty()) e.sendCmdRes(peer, if (front) "photo_front" else "photo_back", err)
             pending.addAndGet(-(count - got)); maybeStop()
         })
         synchronized(rigs) {

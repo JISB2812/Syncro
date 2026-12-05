@@ -39,11 +39,14 @@ class SyncroService : Service() {
     private var mlock: WifiManager.MulticastLock? = null
     private var netCb: ConnectivityManager.NetworkCallback? = null
     private var accessObserver: ContentObserver? = null
+    private var lastOn = 0
+    private var lastTot = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        inst = this
         startForeground(1, buildNotif(0, 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         val e = App.engine
         running = true
@@ -58,6 +61,7 @@ class SyncroService : Service() {
         runCatching { cm.registerDefaultNetworkCallback(netCb!!) }
         scope.launch {
             e.state.map { s -> s.devices.count { it.online } to s.devices.size }.distinctUntilChanged().collect { (on, tot) ->
+                lastOn = on; lastTot = tot
                 getSystemService(NotificationManager::class.java).notify(1, buildNotif(on, tot))
                 SyncroWidget.refresh(this@SyncroService)
             }
@@ -90,16 +94,20 @@ class SyncroService : Service() {
         val clip = PendingIntent.getActivity(this, 1, Intent(this, ClipReadActivity::class.java).putExtra("manual", true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val text = if (tot == 0) "Vincula tu PC o tablet para empezar" else "$on de $tot equipos conectados"
-        return Notification.Builder(this, App.CH_SVC).setSmallIcon(R.drawable.ic_stat).setContentTitle("Syncro activo")
+        return Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).setContentTitle("Syncro activo")
             .setContentText(text).setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Enviar portapapeles", clip).build())
             .build()
     }
 
+    /** Re-emite la notificación persistente (p. ej. al cambiar su icono en Ajustes). */
+    fun repost() { runCatching { getSystemService(NotificationManager::class.java).notify(1, buildNotif(lastOn, lastTot)) } }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
         running = false
+        if (inst === this) inst = null
         Bubble.hide()
         scope.cancel()
         nsd?.stop()
@@ -111,6 +119,8 @@ class SyncroService : Service() {
 
     companion object {
         @Volatile var running = false
+        @Volatile private var inst: SyncroService? = null
+        fun repostNotif() { inst?.repost() }
         fun start(ctx: Context) {
             runCatching { ctx.startForegroundService(Intent(ctx, SyncroService::class.java)) }
         }

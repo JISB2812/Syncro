@@ -137,7 +137,7 @@ class VideoService : Service() {
         val peer = intent?.getStringExtra("peer") ?: run { stopSelf(); return START_NOT_STICKY }
         val front = intent.getBooleanExtra("front", false)
         val secs = intent.getIntExtra("secs", 8)
-        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(R.drawable.ic_stat).setContentTitle("Syncro").setOngoing(true).build()
+        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).setContentTitle("Syncro").setOngoing(true).build()
         runCatching { startForeground(6, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) }.onFailure { stopSelf(); return START_NOT_STICKY }
         VideoShot.capture(this, front, secs) { file, err ->
             val e = App.engine

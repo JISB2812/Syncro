@@ -726,6 +726,8 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     fun clearCmdResult() { _state.update { it.copy(cmdResult = null) } }
     fun clearPhotoPrev() { _state.update { it.copy(photoPrev = emptyList()) } }
 
+    /** Avisa al equipo que pidió algo de que falló (p. ej. la cámara remota no abrió), con la causa. */
+    fun sendCmdRes(pid: String, c: String, reason: String) { val s = session(pid) ?: return; async { s.c.send(json("t" to "cmd_res", "c" to c, "ok" to false, "reason" to reason)) } }
     fun sendCmd(pid: String, c: String, arg: String = ""): Boolean { val s = session(pid) ?: return false; async { s.c.send(json("t" to "cmd", "c" to c, "arg" to arg)) }; return true }
     /** Pregunta a los PC vinculados si tienen una versión más nueva de la app. */
     fun requestPeerUpdates() { sessions.values.filter { it.peer.platform == "windows" }.forEach { s -> async { s.c.send(json("t" to "upd_req")) } } }

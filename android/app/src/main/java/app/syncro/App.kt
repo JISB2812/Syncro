@@ -43,6 +43,9 @@ class App : Application() {
         lateinit var I: App
         val engine get() = I.engine
         const val CH_SVC = "svc"
+        val SVC_ICONS = intArrayOf(R.drawable.ic_stat, R.drawable.ic_stat_dot, R.drawable.ic_stat_bolt, R.drawable.ic_stat_heart)
+        /** Icono elegido para la notificación persistente (Ajustes). */
+        fun svcIcon(): Int = SVC_ICONS.getOrElse(runCatching { engine.ext.d.svcIcon }.getOrDefault(0)) { R.drawable.ic_stat }
         const val CH_EVENTS = "events"
         const val CH_SHARE = "share"
     }

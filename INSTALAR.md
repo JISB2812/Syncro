@@ -371,3 +371,9 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 
 ## 37. Novedades v2.24.1 (fotos sin errores de memoria)
 - Corregido el cierre por «OutOfMemoryError» al tomar fotos seguidas: Syncro ahora pide más memoria a Android y, si aun así falta, avisa «Memoria insuficiente» en vez de cerrarse.
+
+## 38. Novedades v2.25.0 (foto frontal fiable + notificación personalizable)
+- Si la cámara (frontal o trasera) del teléfono remoto no abre o no configura, Syncro reintenta solo con otro lente y resolución ≤8,5 MP (muchas frontales no aceptan 16–32 MP junto al visor).
+- Si aun así falla, el equipo que pidió la foto ahora ve la causa exacta (p. ej. «No se pudo configurar la cámara frontal (id 1)»). Antes solo decía que la foto «llegaría» y nunca llegaba.
+- La cámara de un equipo remoto se cierra casi de inmediato tras la última foto (antes esperaba 1,5 s), así que el indicador de cámara de Android (que ningún app puede ocultar) se ve por menos tiempo.
+- **Notificación de Syncro personalizable:** en Ajustes → "Yo" ahora puedes elegir el icono de la notificación persistente (círculos, punto, rayo o corazón). Sigue siendo de prioridad mínima (sin sonido, colapsada); el aviso no se puede quitar porque Android lo exige, pero se ve lo menos posible.

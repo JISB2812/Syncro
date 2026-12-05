@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.syncro.App
@@ -108,6 +109,23 @@ fun ExtSettingsCards(tab: String) {
     if (tab == "me") SCard {
         STitle(Icons.Outlined.BatterySaver, "Ahorro de batería")
         Row2("Modo ahorro", "Menos sondeos de conexión y estado, y pantalla compartida en menor calidad (10 fps, 1280 px). Puede tardar más en detectar que un equipo se desconectó.", x.saver) { v -> e.extUpdate { it.copy(saver = v) } }
+    }
+
+    if (tab == "me") SCard {
+        STitle(Icons.Outlined.Notifications, "Notificación de Syncro")
+        Text("El aviso fijo que Android exige mientras Syncro funciona. No se puede quitar, pero ya es de prioridad mínima (sin sonido y colapsado al fondo). Aquí eliges su icono.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            App.SVC_ICONS.forEachIndexed { i, res ->
+                val sel = x.svcIcon == i
+                Box(Modifier.size(44.dp).background(if (sel) s.accent.copy(alpha = 0.25f) else s.surface2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .then(if (sel) Modifier.border(2.dp, s.accent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) else Modifier)
+                    .clickable { e.extUpdate { it.copy(svcIcon = i) }; app.syncro.svc.SyncroService.repostNotif() }, contentAlignment = Alignment.Center) {
+                    Icon(painterResource(res), null, tint = s.text)
+                }
+            }
+        }
+        Text("El icono en la barra de estado siempre es de un solo color (regla de Android); en el panel desplegado se ve completo.", style = MaterialTheme.typography.bodySmall)
     }
 
     if (tab == "me") SCard {
