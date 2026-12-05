@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -111,21 +113,35 @@ fun ExtSettingsCards(tab: String) {
         Row2("Modo ahorro", "Menos sondeos de conexión y estado, y pantalla compartida en menor calidad (10 fps, 1280 px). Puede tardar más en detectar que un equipo se desconectó.", x.saver) { v -> e.extUpdate { it.copy(saver = v) } }
     }
 
+    val notifColor = x.svcColor.takeIf { it.isNotEmpty() }?.let { runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
     if (tab == "me") SCard {
         STitle(Icons.Outlined.Notifications, "Notificación de Syncro")
         Text("El aviso fijo que Android exige mientras Syncro funciona. No se puede quitar, pero ya es de prioridad mínima (sin sonido y colapsado al fondo). Aquí eliges su icono.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             App.SVC_ICONS.forEachIndexed { i, res ->
                 val sel = x.svcIcon == i
-                Box(Modifier.size(44.dp).background(if (sel) s.accent.copy(alpha = 0.25f) else s.surface2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                    .then(if (sel) Modifier.border(2.dp, s.accent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) else Modifier)
+                val tintC = notifColor ?: s.text
+                Box(Modifier.size(44.dp).background(if (sel) tintC.copy(alpha = 0.25f) else s.surface2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .then(if (sel) Modifier.border(2.dp, tintC, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) else Modifier)
                     .clickable { e.extUpdate { it.copy(svcIcon = i) }; app.syncro.svc.SyncroService.repostNotif() }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(res), null, tint = s.text)
+                    Icon(painterResource(res), null, tint = tintC)
                 }
             }
         }
-        Text("El icono en la barra de estado siempre es de un solo color (regla de Android); en el panel desplegado se ve completo.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(10.dp))
+        Text("Color", style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(28.dp).background(s.surface2, androidx.compose.foundation.shape.CircleShape)
+                .then(if (x.svcColor.isEmpty()) Modifier.border(2.dp, s.text, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                .clickable { e.extUpdate { it.copy(svcColor = "") }; app.syncro.svc.SyncroService.repostNotif() }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Block, null, tint = s.muted, modifier = Modifier.size(16.dp))
+            }
+            colors.forEach { c -> Box(Modifier.size(28.dp).background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(c)), androidx.compose.foundation.shape.CircleShape)
+                .then(if (x.svcColor == c) Modifier.border(2.dp, s.text, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                .clickable { e.extUpdate { it.copy(svcColor = c) }; app.syncro.svc.SyncroService.repostNotif() }) }
+        }
+        Text("El icono en la barra de estado siempre es de un solo color, blanco (regla de Android, no se puede cambiar). El color se nota al abrir el panel de notificaciones y, en algunos teléfonos, como acento del aviso.", style = MaterialTheme.typography.bodySmall)
     }
 
     if (tab == "me") SCard {

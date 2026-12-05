@@ -43,9 +43,11 @@ class App : Application() {
         lateinit var I: App
         val engine get() = I.engine
         const val CH_SVC = "svc"
-        val SVC_ICONS = intArrayOf(R.drawable.ic_stat, R.drawable.ic_stat_dot, R.drawable.ic_stat_bolt, R.drawable.ic_stat_heart)
+        val SVC_ICONS = intArrayOf(R.drawable.ic_stat, R.drawable.ic_stat_dot, R.drawable.ic_stat_bolt, R.drawable.ic_stat_heart, R.drawable.ic_stat_star, R.drawable.ic_stat_wifi, R.drawable.ic_stat_moon, R.drawable.ic_stat_leaf, R.drawable.ic_stat_square, R.drawable.ic_stat_triangle, R.drawable.ic_stat_shield, R.drawable.ic_stat_sync)
         /** Icono elegido para la notificación persistente (Ajustes). */
         fun svcIcon(): Int = SVC_ICONS.getOrElse(runCatching { engine.ext.d.svcIcon }.getOrDefault(0)) { R.drawable.ic_stat }
+        /** Color elegido para la notificación persistente (tiñe el icono en el panel y acentos de Android 5–7); null = color por defecto del sistema. */
+        fun svcColor(): Int? = runCatching { engine.ext.d.svcColor }.getOrDefault("").takeIf { it.isNotBlank() }?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() }
         const val CH_EVENTS = "events"
         const val CH_SHARE = "share"
     }

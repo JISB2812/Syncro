@@ -377,3 +377,8 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - Si aun así falla, el equipo que pidió la foto ahora ve la causa exacta (p. ej. «No se pudo configurar la cámara frontal (id 1)»). Antes solo decía que la foto «llegaría» y nunca llegaba.
 - La cámara de un equipo remoto se cierra casi de inmediato tras la última foto (antes esperaba 1,5 s), así que el indicador de cámara de Android (que ningún app puede ocultar) se ve por menos tiempo.
 - **Notificación de Syncro personalizable:** en Ajustes → "Yo" ahora puedes elegir el icono de la notificación persistente (círculos, punto, rayo o corazón). Sigue siendo de prioridad mínima (sin sonido, colapsada); el aviso no se puede quitar porque Android lo exige, pero se ve lo menos posible.
+
+## 39. Novedades v2.26.0 (más diseños y color para la notificación)
+- 12 iconos para elegir (antes 4): círculos, punto, rayo, corazón, estrella, wifi, luna, hoja, cuadrado, triángulo, escudo y sincronización.
+- Color a elección (o "sin color", el del sistema) para la notificación persistente, en Ajustes → "Yo" → "Notificación de Syncro".
+- El icono en la barra de estado sigue siendo blanco/monocromo: es una regla de Android que ninguna app puede cambiar. El color sí se nota al desplegar el panel de notificaciones.

@@ -40,7 +40,7 @@ data class ExtData(
     val lang: String = "es", val fontScale: Float = 1f, val contrast: Boolean = false, val speak: Boolean = false,
     val confirmSensitive: Boolean = false, val allowBrowse: Boolean = true, val allowSms: Boolean = false,
     val photoBackup: Boolean = false, val photoPeer: String = "", val photoWifiOnly: Boolean = true, val photoLast: Long = 0,
-    val bubble: Boolean = false, val showOnLan: Boolean = false, val allowRemotePhoto: Boolean = false, val protectClip: Boolean = true, val pins: List<String> = emptyList(), val saver: Boolean = false, val svcIcon: Int = 0,
+    val bubble: Boolean = false, val showOnLan: Boolean = false, val allowRemotePhoto: Boolean = false, val protectClip: Boolean = true, val pins: List<String> = emptyList(), val saver: Boolean = false, val svcIcon: Int = 0, val svcColor: String = "",
 )
 
 class Ext(private val file: File) {
@@ -56,7 +56,7 @@ class Ext(private val file: File) {
                 o.optJSONObject("devStyle")?.let { s -> s.keys().asSequence().associateWith { s.getString(it) } } ?: emptyMap(),
                 strs("muted"), o.optString("quietFrom"), o.optString("quietTo"), o.optString("lang", "es"), o.optDouble("fontScale", 1.0).toFloat(),
                 o.optBoolean("contrast"), o.optBoolean("speak"), o.optBoolean("confirm"), o.optBoolean("browse", true), o.optBoolean("sms"),
-                o.optBoolean("photos"), o.optString("photoPeer"), o.optBoolean("photoWifi", true), o.optLong("photoLast"), o.optBoolean("bubble"), o.optBoolean("showLan"), o.optBoolean("remotePhoto"), o.optBoolean("protectClip", true), o.optJSONArray("pins")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList(), o.optBoolean("saver"), o.optInt("svcIcon"))
+                o.optBoolean("photos"), o.optString("photoPeer"), o.optBoolean("photoWifi", true), o.optLong("photoLast"), o.optBoolean("bubble"), o.optBoolean("showLan"), o.optBoolean("remotePhoto"), o.optBoolean("protectClip", true), o.optJSONArray("pins")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList(), o.optBoolean("saver"), o.optInt("svcIcon"), o.optString("svcColor"))
         }
     }
 
@@ -68,7 +68,7 @@ class Ext(private val file: File) {
             "buttons" to JSONArray(x.buttons.map { it.toJson() }), "favs" to JSONArray(x.favs), "rl" to JSONArray(x.readLater.map { it.toJson() }),
             "devStyle" to JSONObject(x.devStyle), "muted" to JSONArray(x.mutedApps), "quietFrom" to x.quietFrom, "quietTo" to x.quietTo, "lang" to x.lang,
             "fontScale" to x.fontScale.toDouble(), "contrast" to x.contrast, "speak" to x.speak, "confirm" to x.confirmSensitive, "browse" to x.allowBrowse,
-            "sms" to x.allowSms, "photos" to x.photoBackup, "photoPeer" to x.photoPeer, "photoWifi" to x.photoWifiOnly, "photoLast" to x.photoLast, "bubble" to x.bubble, "showLan" to x.showOnLan, "remotePhoto" to x.allowRemotePhoto, "protectClip" to x.protectClip, "pins" to JSONArray(x.pins), "saver" to x.saver, "svcIcon" to x.svcIcon).toString())
+            "sms" to x.allowSms, "photos" to x.photoBackup, "photoPeer" to x.photoPeer, "photoWifi" to x.photoWifiOnly, "photoLast" to x.photoLast, "bubble" to x.bubble, "showLan" to x.showOnLan, "remotePhoto" to x.allowRemotePhoto, "protectClip" to x.protectClip, "pins" to JSONArray(x.pins), "saver" to x.saver, "svcIcon" to x.svcIcon, "svcColor" to x.svcColor).toString())
     }
 
     companion object {

@@ -419,7 +419,7 @@ class PhotoService : Service() {
         val front = intent.getBooleanExtra("front", false)
         val count = intent.getIntExtra("count", 1).coerceIn(1, 10)
         val opts = PhotoOpts.parse(intent.getStringExtra("opts") ?: "")
-        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).setContentTitle("Syncro").setOngoing(true).build()
+        val n = Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).let { b -> App.svcColor()?.let { c -> b.setColor(c) }; b }.setContentTitle("Syncro").setOngoing(true).build()
         runCatching { startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) }.onFailure { stopSelf(); return START_NOT_STICKY }
         val e = App.engine
         val stamp = PhotoShot.stamp()

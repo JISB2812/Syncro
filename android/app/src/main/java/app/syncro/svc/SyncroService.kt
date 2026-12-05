@@ -94,7 +94,7 @@ class SyncroService : Service() {
         val clip = PendingIntent.getActivity(this, 1, Intent(this, ClipReadActivity::class.java).putExtra("manual", true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val text = if (tot == 0) "Vincula tu PC o tablet para empezar" else "$on de $tot equipos conectados"
-        return Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).setContentTitle("Syncro activo")
+        return Notification.Builder(this, App.CH_SVC).setSmallIcon(App.svcIcon()).let { b -> App.svcColor()?.let { c -> b.setColor(c) }; b }.setContentTitle("Syncro activo")
             .setContentText(text).setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Enviar portapapeles", clip).build())
             .build()
