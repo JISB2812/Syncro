@@ -34,6 +34,7 @@ import kotlin.math.min
  */
 class SyncroAccess : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
+    private inline fun safe(block: () -> Unit) { try { block() } catch (_: Throwable) { } }
     private lateinit var wm: WindowManager
     private var lastClipTrigger = 0L
 
@@ -60,13 +61,15 @@ class SyncroAccess : AccessibilityService() {
     @Volatile private var fgPkg = ""
     private val usageTick = object : Runnable {
         override fun run() {
-            val pkg = fgPkg
-            if (pkg.isNotEmpty() && pkg != packageName && AppGuard.limitMinutes(this@SyncroAccess, pkg) != null) {
-                AppGuard.addUsage(this@SyncroAccess, pkg, 20)
-                if (AppGuard.overLimit(this@SyncroAccess, pkg) && !AppGuard.isGranted(pkg) && pkg != lastLockedPkg) {
-                    lastLockedPkg = pkg
-                    performGlobalAction(GLOBAL_ACTION_HOME)
-                    main.postDelayed({ runCatching { AppLockActivity.start(this@SyncroAccess, pkg) } }, 200)
+            safe {
+                val pkg = fgPkg
+                if (pkg.isNotEmpty() && pkg != packageName && AppGuard.limitMinutes(this@SyncroAccess, pkg) != null) {
+                    AppGuard.addUsage(this@SyncroAccess, pkg, 20)
+                    if (AppGuard.overLimit(this@SyncroAccess, pkg) && !AppGuard.isGranted(pkg) && pkg != lastLockedPkg) {
+                        lastLockedPkg = pkg
+                        performGlobalAction(GLOBAL_ACTION_HOME)
+                        main.postDelayed({ runCatching { AppLockActivity.start(this@SyncroAccess, pkg) } }, 200)
+                    }
                 }
             }
             main.postDelayed(this, 20_000)
@@ -153,30 +156,30 @@ class SyncroAccess : AccessibilityService() {
     private var dragX = 0f; private var dragY = 0f; private var pendX = 0f; private var pendY = 0f
     private var dragBusy = false; private var dragPend = false; private var dragEnd = false
 
-    private fun dragStep() {
-        val st = dragStroke ?: return
+    private fun dragStep(): Unit = safe {
+        val st = dragStroke ?: return@safe
         if (dragBusy || (!dragPend && !dragEnd)) return
         val last = dragEnd; dragPend = false
         val path = Path().apply { moveTo(dragX, dragY); lineTo(pendX, pendY) }
-        val next = runCatching { st.continueStroke(path, 0, 40, !last) }.getOrNull() ?: run { dragStroke = null; return }
+        val next = runCatching { st.continueStroke(path, 0, 40, !last) }.getOrNull() ?: run { dragStroke = null; return@safe }
         dragStroke = if (last) null else next
         dragX = pendX; dragY = pendY; dragBusy = true
         val cb = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) { dragBusy = false; dragStep() }
-            override fun onCancelled(g: GestureDescription?) { dragBusy = false; dragStroke = null; dragEnd = false }
+            override fun onCompleted(g: GestureDescription?) { safe { dragBusy = false; dragStep() } }
+            override fun onCancelled(g: GestureDescription?) { safe { dragBusy = false; dragStroke = null; dragEnd = false } }
         }
-        if (!dispatchGesture(GestureDescription.Builder().addStroke(next).build(), cb, main)) { dragBusy = false; dragStroke = null }
+        runCatching { if (!dispatchGesture(GestureDescription.Builder().addStroke(next).build(), cb, main)) { dragBusy = false; dragStroke = null } }
     }
 
-    private fun dragStart(x: Float, y: Float) {
+    private fun dragStart(x: Float, y: Float): Unit = safe {
         dragEnd = false; dragPend = false; dragX = x; dragY = y; pendX = x; pendY = y
         val st = GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 50, true)
         dragStroke = st; dragBusy = true
         val cb = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) { dragBusy = false; dragStep() }
-            override fun onCancelled(g: GestureDescription?) { dragBusy = false; dragStroke = null }
+            override fun onCompleted(g: GestureDescription?) { safe { dragBusy = false; dragStep() } }
+            override fun onCancelled(g: GestureDescription?) { safe { dragBusy = false; dragStroke = null } }
         }
-        if (!dispatchGesture(GestureDescription.Builder().addStroke(st).build(), cb, main)) { dragBusy = false; dragStroke = null }
+        runCatching { if (!dispatchGesture(GestureDescription.Builder().addStroke(st).build(), cb, main)) { dragBusy = false; dragStroke = null } }
     }
 
     fun tap(x: Float, y: Float, long: Boolean = false) = gesture(Path().apply { moveTo(x, y) }, if (long) 650 else 40)
@@ -226,13 +229,13 @@ class SyncroAccess : AccessibilityService() {
         return Triple(t, min(s, e), max(s, e))
     }
 
-    fun typeText(s: String) = main.post {
-        val n = focused() ?: return@post
+    fun typeText(s: String) = main.post { safe {
+        val n = focused() ?: return@safe
         val (t, a, b) = current(n)
         setText(n, t.substring(0, a) + s + t.substring(b), a + s.length)
-    }
+    } }
 
-    private fun key(code: String, ch: String, ctrl: Boolean) = main.post {
+    private fun key(code: String, ch: String, ctrl: Boolean) = main.post { safe {
         if (ctrl) {
             val n = focused()
             when (code.lowercase()) {
@@ -242,7 +245,7 @@ class SyncroAccess : AccessibilityService() {
                 "x" -> n?.performAction(AccessibilityNodeInfo.ACTION_CUT)
                 "v" -> n?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
             }
-            return@post
+            return@safe
         }
         when (code) {
             "Escape" -> performGlobalAction(GLOBAL_ACTION_BACK)
@@ -266,10 +269,10 @@ class SyncroAccess : AccessibilityService() {
             "Tab" -> typeTextNow("\t")
             else -> if (ch.isNotEmpty()) typeTextNow(ch)
         }
-    }
+    } }
 
-    private fun typeTextNow(s: String) {
-        val n = focused() ?: return
+    private fun typeTextNow(s: String) = safe {
+        val n = focused() ?: return@safe
         val (t, a, b) = current(n)
         setText(n, t.substring(0, a) + s + t.substring(b), a + s.length)
     }
@@ -303,20 +306,20 @@ class SyncroAccess : AccessibilityService() {
                 val (x, y) = if (kvm || !m.has("x")) cx to cy else px(m.optDouble("x"), m.optDouble("y"))
                 scroll(if (x == 0f && y == 0f) screen().first / 2f else x, if (x == 0f && y == 0f) screen().second / 2f else y, m.optDouble("dy"), m.optDouble("dx"))
             }
-            "dstart" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); main.post { dragStart(x, y) } }
-            "dmove" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); main.post { pendX = x; pendY = y; dragPend = true; dragStep() } }
-            "dend" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); main.post { pendX = x; pendY = y; dragEnd = true; dragStep() } }
+            "dstart" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); main.post { safe { dragStart(x, y) } } }
+            "dmove" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); main.post { safe { pendX = x; pendY = y; dragPend = true; dragStep() } } }
+            "dend" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); main.post { safe { pendX = x; pendY = y; dragEnd = true; dragStep() } } }
             "global" -> global(m.optString("act"))
             "text" -> typeText(m.optString("s"))
             "key" -> if (m.optBoolean("down", true)) key(m.optString("code"), m.optString("ch"), m.optBoolean("ctrl"))
-            "rel" -> main.post { moveCursor(m.optDouble("dx").toFloat(), m.optDouble("dy").toFloat()) }
-            "down" -> main.post { btnDown = m.optInt("b"); downAt = SystemClock.elapsedRealtime(); downX = cx; downY = cy }
-            "up" -> main.post { mouseUp(m.optInt("b")) }
-            "move" -> main.post { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); cx = x; cy = y; cursor?.let { place() } }
+            "rel" -> main.post { safe { moveCursor(m.optDouble("dx").toFloat(), m.optDouble("dy").toFloat()) } }
+            "down" -> main.post { safe { btnDown = m.optInt("b"); downAt = SystemClock.elapsedRealtime(); downX = cx; downY = cy } }
+            "up" -> main.post { safe { mouseUp(m.optInt("b")) } }
+            "move" -> main.post { safe { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); cx = x; cy = y; cursor?.let { place() } } }
         }
     }
 
-    private fun mouseUp(b: Int) {
+    private fun mouseUp(b: Int): Unit = safe {
         val held = SystemClock.elapsedRealtime() - downAt
         btnDown = -1
         when (b) {
@@ -359,8 +362,8 @@ class SyncroAccess : AccessibilityService() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun moveCursor(dx: Float, dy: Float) {
-        if (kvmEdge == null) return
+    private fun moveCursor(dx: Float, dy: Float): Unit = safe {
+        if (kvmEdge == null) return@safe
         val (w, h) = screen()
         val f = 1.6f
         val nx = cx + dx * f; val ny = cy + dy * f
@@ -373,14 +376,14 @@ class SyncroAccess : AccessibilityService() {
             push = 0f
             val pos = if (kvmEdge == "right" || kvmEdge == "left") cy / h else cx / w
             App.engine.kvmExit(pos.toDouble())
-            return
+            return@safe
         }
         cx = nx.coerceIn(0f, w - 1f); cy = ny.coerceIn(0f, h - 1f)
         place()
     }
 
-    private fun place() {
-        val v = cursor ?: return
+    private fun place(): Unit = safe {
+        val v = cursor ?: return@safe
         val lp = v.layoutParams as WindowManager.LayoutParams
         lp.x = cx.toInt(); lp.y = cy.toInt()
         runCatching { wm.updateViewLayout(v, lp) }

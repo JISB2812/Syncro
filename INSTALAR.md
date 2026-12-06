@@ -382,3 +382,7 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 - 12 iconos para elegir (antes 4): círculos, punto, rayo, corazón, estrella, wifi, luna, hoja, cuadrado, triángulo, escudo y sincronización.
 - Color a elección (o "sin color", el del sistema) para la notificación persistente, en Ajustes → "Yo" → "Notificación de Syncro".
 - El icono en la barra de estado sigue siendo blanco/monocromo: es una regla de Android que ninguna app puede cambiar. El color sí se nota al desplegar el panel de notificaciones.
+
+## 40. Novedades v2.26.1 (accesibilidad más estable)
+- Corregidos varios puntos del servicio de accesibilidad (control remoto, arrastre, cursor KVM, teclado remoto) donde una excepción podía escapar en el hilo principal y cerrar la app. Eso es lo que hace que Android marque el servicio como "no funciona correctamente" y lo desactive, aunque el interruptor en Ajustes siga mostrando "activado" — son dos cosas distintas: el interruptor del sistema y si el proceso sigue vivo.
+- Si ves "Este servicio no funciona correctamente" bajo el interruptor de Syncro en Accesibilidad, es ese aviso del sistema; con este arreglo debería dejar de aparecer. Si vuelve a pasar, avísame qué estabas haciendo en ese momento (controlando el teléfono, escribiendo texto remoto, moviendo el cursor, etc.) para acotar la causa.
