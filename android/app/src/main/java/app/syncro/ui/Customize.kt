@@ -78,7 +78,7 @@ fun CustomizeScreen() {
             Chips(listOf("sans" to "Moderna", "rounded" to "Redondeada", "serif" to "Clásica", "mono" to "Mono"), p.font) { v -> ThemeStore.update { it.copy(font = v) } }
             Spacer(Modifier.height(10.dp))
             Text("Fondo", style = MaterialTheme.typography.bodyMedium)
-            Chips(listOf("solid" to "Liso", "glow" to "Aurora", "grid" to "Cuadrícula", "dots" to "Puntos"), p.bgStyle) { v -> ThemeStore.update { it.copy(bgStyle = v) } }
+            Chips(listOf("solid" to "Liso", "glow" to "Aurora", "mesh" to "Mesh", "grid" to "Cuadrícula", "dots" to "Puntos", "noise" to "Grano"), p.bgStyle) { v -> ThemeStore.update { it.copy(bgStyle = v) } }
             Spacer(Modifier.height(10.dp))
             Text("Densidad", style = MaterialTheme.typography.bodyMedium)
             Chips(listOf("comfy" to "Cómoda", "compact" to "Compacta"), cfg.density) { v -> ThemeStore.update { it.copy(density = v) } }

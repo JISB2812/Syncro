@@ -54,7 +54,7 @@ fun STitle(icon: ImageVector?, text: String, trailing: @Composable (() -> Unit)?
 fun SBtn(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
     val s = LocalSyn.current
     Row(
-        modifier.clip(s.shapeSm).background(if (primary) s.accent else s.surface2)
+        modifier.clip(s.shapeSm).background(if (primary) Brush.linearGradient(listOf(s.accent, s.accent2)) else SolidColor(s.surface2))
             .border(1.dp, if (primary) Color.Transparent else s.line, s.shapeSm).clickable(onClick = onClick)
             .padding(horizontal = if (small) 10.dp else 14.dp, vertical = if (small) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,

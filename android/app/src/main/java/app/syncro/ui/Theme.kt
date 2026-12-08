@@ -61,6 +61,8 @@ val PRESETS = linkedMapOf(
     "bosque" to Palette("Bosque", c("#0E1A10"), c("#152516"), c("#1D331F"), c("#2A4A2D"), c("#E7F3E6"), c("#8CAE8E"), c("#84CC16"), c("#34D399"), c("#0E1A10"), 14, "rounded", "solid"),
     "lava" to Palette("Lava", c("#1A0C08"), c("#24120C"), c("#331A11"), c("#4A2718"), c("#FBEAE3"), c("#B98F80"), c("#F97316"), c("#EF4444"), c("#1A0C08"), 10, "sans", "grid"),
     "pastel" to Palette("Pastel", c("#FDF6FB"), c("#FFFFFF"), c("#FBEAF6"), c("#F3D9EC"), c("#4A2B40"), c("#9C7E93"), c("#F472B6"), c("#A78BFA"), c("#FFFFFF"), 24, "rounded", "dots"),
+    // v2.28: tema con más carácter — fondo mesh en vez de glow plano, paleta más saturada.
+    "synth" to Palette("Synth", c("#140B22"), c("#1D1033"), c("#281745"), c("#3A2060"), c("#F3EAFF"), c("#A78FC9"), c("#F0459D"), c("#38E0D8"), c("#140B22"), 20, "rounded", "mesh"),
 )
 
 val COLOR_KEYS = listOf("bg" to "Fondo", "surface" to "Tarjetas", "surface2" to "Controles", "line" to "Bordes", "text" to "Texto",
@@ -218,6 +220,18 @@ fun ThemedBackground(content: @Composable BoxScope.() -> Unit) {
             "dots" -> {
                 val step = 18.dp.toPx(); val r = 1.2.dp.toPx()
                 var y = step / 2; while (y < size.height) { var x = step / 2; while (x < size.width) { drawCircle(s.line, r, Offset(x, y)); x += step }; y += step }
+            }
+            "mesh" -> {
+                // Tres manchas de color grandes y superpuestas, más vivo y editorial que "glow" (que solo usa dos).
+                drawRect(Brush.radialGradient(listOf(s.accent.copy(alpha = .30f), Color.Transparent), center = Offset(size.width * .12f, size.height * .08f), radius = size.maxDimension * .55f))
+                drawRect(Brush.radialGradient(listOf(s.accent2.copy(alpha = .26f), Color.Transparent), center = Offset(size.width * .95f, size.height * .25f), radius = size.maxDimension * .5f))
+                drawRect(Brush.radialGradient(listOf(s.surface2.copy(alpha = .35f), Color.Transparent), center = Offset(size.width * .4f, size.height * 1.05f), radius = size.maxDimension * .6f))
+            }
+            "noise" -> {
+                // Grano fino y estático (semilla fija, no se recalcula en cada recomposición) para dar textura sin distraer.
+                val rnd = java.util.Random(42)
+                val col = s.line.copy(alpha = .5f)
+                repeat(900) { drawCircle(col, 0.7.dp.toPx(), Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height)) }
             }
         }
     }, content = content)
