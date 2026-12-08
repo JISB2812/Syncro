@@ -109,7 +109,8 @@ fun HomeScreen(go: (String) -> Unit) {
         rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(s.gap), modifier = Modifier.height(IntrinsicSize.Min)) {
                 row.forEach { w ->
-                    SCard(Modifier.weight(1f).fillMaxHeight()) {
+                    val wAccent = w.accent.takeIf { it.isNotEmpty() }?.let { runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+                    SCard(Modifier.weight(1f).fillMaxHeight(), accent = wAccent) {
                         if (edit) WidgetEditBar(w)
                         if (!edit || w.on) WidgetContent(w, go) else EmptyText("Oculto")
                     }

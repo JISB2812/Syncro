@@ -61,6 +61,7 @@ fun ExtSettingsCards(tab: String) {
         Row2("Confirmar acciones sensibles", "Rechaza apagar, borrar o renombrar archivos pedidos desde otro equipo", x.confirmSensitive) { v -> e.extUpdate { it.copy(confirmSensitive = v) } }
         Row2("Proteger datos sensibles", "No se envían al portapapeles compartido las contraseñas y datos que Android marca como sensibles (gestores de contraseñas).", x.protectClip) { v -> e.extUpdate { it.copy(protectClip = v) } }
         Row2("Permitir fotos remotas", "Un equipo vinculado con permiso de control puede pedir una foto (frontal/trasera) desde su sección Cámara. Queda en Actividad.", x.allowRemotePhoto) { v -> e.extUpdate { it.copy(allowRemotePhoto = v) } }
+        Row2("Vibrar al ser controlado", "Una vibración breve cada vez que alguien hace clic o toca algo a distancia, para que lo notes", x.hapticsOnControl) { v -> e.extUpdate { it.copy(hapticsOnControl = v) } }
         Row2("Permitir SMS desde otros equipos", "Leer los últimos SMS y enviar mensajes desde el PC (pide permiso de SMS)", x.allowSms) { v -> e.extUpdate { it.copy(allowSms = v) } }
         val smsPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
         if (x.allowSms) SBtn("Conceder permiso de SMS", small = true) { smsPerm.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)) }
@@ -142,6 +143,45 @@ fun ExtSettingsCards(tab: String) {
                 .clickable { e.extUpdate { it.copy(svcColor = c) }; app.syncro.svc.SyncroService.repostNotif() }) }
         }
         Text("El icono en la barra de estado siempre es de un solo color, blanco (regla de Android, no se puede cambiar). El color se nota al abrir el panel de notificaciones y, en algunos teléfonos, como acento del aviso.", style = MaterialTheme.typography.bodySmall)
+    }
+
+    if (tab == "me") SCard {
+        STitle(Icons.Outlined.Apps, "Ícono de la app")
+        Text("Mismo logo, distinto color de fondo en el lanzador. Tarda un momento en actualizarse; en algunos teléfonos hay que volver al inicio para verlo.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        var variant by remember { mutableStateOf(app.syncro.svc.AppIcon.current(ctx)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("normal" to "#0E1020", "alt1" to "#071A24", "alt2" to "#1A0C08", "alt3" to "#0E1A10").forEach { (v, hex) ->
+                val sel = variant == v
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(48.dp).background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex)), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .then(if (sel) Modifier.border(2.dp, s.accent, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)) else Modifier)
+                        .clickable { app.syncro.svc.AppIcon.set(ctx, v); variant = v; e.toast("Ícono actualizado") }, contentAlignment = Alignment.Center) {
+                        if (sel) Icon(Icons.Outlined.Check, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
+                    }
+                    Text(app.syncro.svc.AppIcon.VARIANTS[v] ?: v, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+
+    if (tab == "me") SCard {
+        STitle(Icons.Outlined.Mouse, "Cursor de control remoto")
+        Text("El puntero que ves en tu pantalla cuando mueves el mouse de otro equipo hacia la tuya (continuidad).", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        Text("Tamaño: ${x.cursorSize} dp", style = MaterialTheme.typography.bodyMedium)
+        Slider(x.cursorSize.toFloat(), { v -> e.extUpdate { it.copy(cursorSize = v.toInt()) } }, valueRange = 18f..40f,
+            colors = SliderDefaults.colors(thumbColor = s.accent, activeTrackColor = s.accent, inactiveTrackColor = s.surface2))
+        Spacer(Modifier.height(6.dp))
+        Text("Color", style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(28.dp).background(androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.CircleShape).border(1.dp, s.line, androidx.compose.foundation.shape.CircleShape)
+                .then(if (x.cursorColor.isEmpty()) Modifier.border(2.dp, s.accent, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                .clickable { e.extUpdate { it.copy(cursorColor = "") } }, contentAlignment = Alignment.Center) {}
+            colors.forEach { c -> Box(Modifier.size(28.dp).background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(c)), androidx.compose.foundation.shape.CircleShape)
+                .then(if (x.cursorColor == c) Modifier.border(2.dp, s.text, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                .clickable { e.extUpdate { it.copy(cursorColor = c) } }) }
+        }
     }
 
     if (tab == "me") SCard {

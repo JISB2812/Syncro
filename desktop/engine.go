@@ -237,22 +237,22 @@ func (e *Engine) Listen() error {
 	if err != nil {
 		return err
 	}
-	go func() {
+	safeGo("acceptLoop", func() {
 		for {
 			c, err := ln.Accept()
 			if err != nil {
 				time.Sleep(time.Second)
 				continue
 			}
-			go func() {
+			safeGo("acceptLoop.conn", func() {
 				cc, err := newConn(c.(*tls.Conn), false)
 				if err != nil {
 					return
 				}
 				e.serve(cc, nil)
-			}()
+			})
 		}
-	}()
+	})
 	return nil
 }
 
@@ -281,7 +281,7 @@ func (e *Engine) DialLoop() {
 		}
 		e.mu.Unlock()
 		for _, p := range todo {
-			go func(p *Peer) {
+			safeGo("DialLoop.dial", func() {
 				defer func() { e.mu.Lock(); delete(e.dialing, p.ID); e.mu.Unlock() }()
 				for _, a := range e.candidateAddrs(p) {
 					c, err := e.dial(a)
@@ -295,7 +295,7 @@ func (e *Engine) DialLoop() {
 					e.serve(c, nil)
 					return
 				}
-			}(p)
+			})
 		}
 		time.Sleep(6 * time.Second)
 	}
@@ -324,7 +324,7 @@ func (e *Engine) UpgradeLoop() {
 			e.mu.Lock()
 			e.dialing[p.ID] = true
 			e.mu.Unlock()
-			go func(p *Peer) {
+			safeGo("UpgradeLoop.dial", func() {
 				defer func() { e.mu.Lock(); delete(e.dialing, p.ID); e.mu.Unlock() }()
 				for _, a := range e.candidateAddrs(p) {
 					if h, _, err := net.SplitHostPort(a); err == nil && isTailscale(h) {
@@ -341,7 +341,7 @@ func (e *Engine) UpgradeLoop() {
 					e.serve(c, nil)
 					return
 				}
-			}(p)
+			})
 		}
 	}
 }
@@ -432,15 +432,15 @@ func (e *Engine) serve(c *Conn, pairReq Msg) {
 	}
 	defer e.unregister(s)
 	c.Send(Msg{"t": "status", "s": systemStatus()})
-	go e.keepalive(s)
+	safeGo("keepalive", func() { e.keepalive(s) })
 	e.mu.Lock()
 	if e.syncSent != nil {
 		delete(e.syncSent, p.ID)
 	}
 	e.mu.Unlock()
-	go e.syncRound(false)
+	safeGo("syncRound", func() { e.syncRound(false) })
 	if p.Platform == "android" {
-		go e.offerApk(s, true) // avisa si tiene una app más nueva para ese equipo
+		safeGo("offerApk", func() { e.offerApk(s, true) }) // avisa si tiene una app más nueva para ese equipo
 	}
 	e.ui.Push()
 	for {
@@ -705,7 +705,7 @@ func (e *Engine) PairWithAddr(addr string) (string, error) {
 		return "", err
 	}
 	code := sasCode(e.id.FP, c.PeerFP)
-	go e.serve(c, Msg{"t": "pair_req", "sas": true})
+	safeGo("pairServe", func() { e.serve(c, Msg{"t": "pair_req", "sas": true}) })
 	return code, nil
 }
 
@@ -754,13 +754,13 @@ func (e *Engine) handle(s *Session, m Msg) {
 			}
 			e.onCmd(s, c, m.S("arg"))
 			// el estado (volumen, silencio, brillo) cambia un instante después: se reenvía fresco a quien lo pidió
-			go func() {
+			safeGo("cmdFollowup", func() {
 				time.Sleep(700 * time.Millisecond)
 				if strings.HasPrefix(c, "brightness") {
 					brightnessLevel(true)
 				}
 				s.C.Send(Msg{"t": "status", "s": systemStatus()})
-			}()
+			})
 		}
 	case "rpc":
 		e.onRpc(s, m)
@@ -785,16 +785,16 @@ func (e *Engine) handle(s *Session, m Msg) {
 	case "cmd_res":
 		e.ui.Event(Msg{"ev": "cmd_res", "peer": s.Peer.ID, "c": m.S("c"), "ok": m.B("ok"), "reason": m.S("reason")})
 	case "upd_req":
-		go e.offerApk(s, false)
+		safeGo("offerApk", func() { e.offerApk(s, false) })
 	case "upd_get":
-		go e.sendApk(s)
+		safeGo("sendApk", func() { e.sendApk(s) })
 	case "apps_req":
 		if e.set.AllowControl && e.allowed(s.Peer, "control") {
-			go func() { s.C.Send(Msg{"t": "apps", "list": listApps()}) }()
+			safeGo("apps_req", func() { s.C.Send(Msg{"t": "apps", "list": listApps()}) })
 		}
 	case "wins_req":
 		if e.set.AllowControl && e.allowed(s.Peer, "control") {
-			go func() { s.C.Send(Msg{"t": "wins", "list": listWindows()}) }()
+			safeGo("wins_req", func() { s.C.Send(Msg{"t": "wins", "list": listWindows()}) })
 		}
 	case "apps":
 		e.ui.Event(Msg{"ev": "apps", "peer": s.Peer.ID, "list": m["list"]})
@@ -1033,7 +1033,7 @@ func (e *Engine) startStreaming(s *Session, m Msg) {
 		s.C.Send(Msg{"t": "scr_info", "w": 0, "h": 0, "display": s.scrDisp, "displays": numDisplays()})
 		return
 	}
-	go func() {
+	safeGo("screenShare", func() {
 		var lastSum uint64
 		sentDisp := -1
 		q := s.scrQ
@@ -1070,7 +1070,7 @@ func (e *Engine) startStreaming(s *Session, m Msg) {
 				time.Sleep(wait)
 			}
 		}
-	}()
+	})
 }
 
 func quickHash(b []byte) uint64 {
@@ -1216,18 +1216,18 @@ func (e *Engine) onCmd(s *Session, c, arg string) {
 	switch c {
 	case "screenshot":
 		// Captura a resolución completa y se envía como archivo que se abre al llegar.
-		go func() {
+		safeGo("screenshot", func() {
 			jpg, _, _, err := captureScreen(0, 0, 90)
 			if err != nil {
 				return
 			}
 			name := "Captura PC " + time.Now().Format("2006-01-02 15.04.05") + ".jpg"
 			e.SendStream(s.Peer.ID, name, "", int64(len(jpg)), bytes.NewReader(jpg), true)
-		}()
+		})
 	case "open_app":
 		openApp(arg)
 	case "open_app_name":
-		go func() {
+		safeGo("open_app_name", func() {
 			q := strings.ToLower(arg)
 			for _, a := range listApps() {
 				if strings.Contains(strings.ToLower(a.S("name")), q) {
@@ -1238,7 +1238,7 @@ func (e *Engine) onCmd(s *Session, c, arg string) {
 			}
 			e.inputError(s, "app:"+arg)
 			res("app:" + arg)
-		}()
+		})
 	case "ms_settings": // página de Configuración de Windows (solo letras y guiones)
 		if ok, _ := regexp.MatchString(`^[a-z0-9-]{1,40}$`, arg); ok {
 			shellOpen("ms-settings:" + arg)
@@ -1251,10 +1251,10 @@ func (e *Engine) onCmd(s *Session, c, arg string) {
 		injectInput(Msg{"k": "combo", "keys": keys})
 	case "focus_win":
 		focusWindow(arg)
-		go func() { time.Sleep(400 * time.Millisecond); s.C.Send(Msg{"t": "wins", "list": listWindows()}) }()
+		safeGo("focus_win", func() { time.Sleep(400 * time.Millisecond); s.C.Send(Msg{"t": "wins", "list": listWindows()}) })
 	case "close_win":
 		closeWindow(arg)
-		go func() { time.Sleep(700 * time.Millisecond); s.C.Send(Msg{"t": "wins", "list": listWindows()}) }()
+		safeGo("close_win", func() { time.Sleep(700 * time.Millisecond); s.C.Send(Msg{"t": "wins", "list": listWindows()}) })
 	default:
 		pcCommand(c)
 	}

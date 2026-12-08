@@ -24,6 +24,7 @@ fun CustomizeScreen() {
     val s = LocalSyn.current
     val p = cfg.palette(androidx.compose.foundation.isSystemInDarkTheme(), androidx.compose.ui.platform.LocalContext.current)
     var editing by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var editingWidget by remember { mutableStateOf<String?>(null) }
 
     ScreenColumn("Personalizar", "Elige un tema, ajusta cada detalle y organiza tus widgets") {
         SCard {
@@ -97,6 +98,15 @@ fun CustomizeScreen() {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(s.shapeSm).background(s.surface2).padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(WIDGET_NAMES[w.id] ?: w.id, modifier = Modifier.weight(1f))
+                    val wCol = w.accent.takeIf { it.isNotEmpty() }?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(wCol ?: s.surface).border(1.dp, s.line, CircleShape)
+                        .clickable { editingWidget = w.id }, contentAlignment = Alignment.Center) {
+                        if (wCol == null) Icon(Icons.Outlined.Palette, "Color del widget", tint = s.muted, modifier = Modifier.size(12.dp))
+                    }
+                    if (wCol != null) IconButton({ ThemeStore.update { c -> c.copy(widgets = c.widgets.map { if (it.id == w.id) it.copy(accent = "") else it }) } }, Modifier.size(20.dp)) {
+                        Icon(Icons.Outlined.Close, "Quitar color", tint = s.muted, modifier = Modifier.size(12.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
                     var opts by remember { mutableStateOf(false) }
                     if (w.id in WIDGET_OPTS) IconButton({ opts = true }, Modifier.size(32.dp)) { Icon(Icons.Outlined.Settings, "Opciones", tint = s.text) }
                     if (opts) WidgetOptsDialog(w) { opts = false }
@@ -113,6 +123,13 @@ fun CustomizeScreen() {
     }
     editing?.let { (k, label) ->
         ColorPickerDialog(p.get(k), label, onDismiss = { editing = null }) { col -> ThemeStore.update { it.copy(overrides = it.overrides + (k to col)) } }
+    }
+    editingWidget?.let { id ->
+        val cur = cfg.widgets.firstOrNull { it.id == id }?.accent?.takeIf { it.isNotEmpty() }
+        ColorPickerDialog(cur?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() } ?: p.accent, "Color de ${WIDGET_NAMES[id] ?: id}",
+            onDismiss = { editingWidget = null }) { col ->
+            ThemeStore.update { c -> c.copy(widgets = c.widgets.map { if (it.id == id) it.copy(accent = "#%06X".format(col and 0xFFFFFF)) else it }) }
+        }
     }
 }
 

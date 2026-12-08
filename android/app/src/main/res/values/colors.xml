@@ -1,1 +1,6 @@
-<resources><color name="ic_bg">#0E1020</color><color name="bg">#0E1020</color></resources>
+<resources><color name="ic_bg">#0E1020</color><color name="bg">#0E1020</color>
+    <!-- Variantes de color del ícono real de Syncro (mismo logo, distinto fondo). -->
+    <color name="ic_bg_alt1">#071A24</color>
+    <color name="ic_bg_alt2">#1A0C08</color>
+    <color name="ic_bg_alt3">#0E1A10</color>
+</resources>

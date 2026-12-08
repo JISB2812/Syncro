@@ -15,14 +15,16 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         I = this
-        // Guarda el último error para poder diagnosticarlo desde Ajustes.
+        // Registro de fallos: guarda cada excepción no capturada y, aparte, revisa si el proceso
+        // anterior murió sin ninguna (p. ej. el sistema lo mató por memoria o batería) — ver CrashLog.
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         // Un error en un hilo secundario ya no cierra la app: si el proceso muere, Android apaga la accesibilidad de Syncro.
         // Solo un error en el hilo principal (pantalla) la cierra, como siempre.
         Thread.setDefaultUncaughtExceptionHandler { t, ex ->
-            runCatching { java.io.File(filesDir, "crash.txt").writeText("${java.util.Date()} · hilo ${t.name}\n${android.util.Log.getStackTraceString(ex)}") }
+            app.syncro.svc.CrashLog.record(this, "Excepción en hilo \"${t.name}\"\n${android.util.Log.getStackTraceString(ex)}")
             if (t === android.os.Looper.getMainLooper().thread) prev?.uncaughtException(t, ex)
         }
+        app.syncro.svc.CrashLog.checkExitReasons(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_SVC, "Servicio activo", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         nm.createNotificationChannel(NotificationChannel(CH_EVENTS, "Archivos y continuidad", NotificationManager.IMPORTANCE_HIGH))

@@ -103,20 +103,20 @@ func main() {
 	if err := lerr; err != nil {
 		fatal("No se pudo abrir el puerto 47800: " + err.Error())
 	}
-	go e.DialLoop()
-	go e.UpgradeLoop()
+	safeGo("DialLoop", e.DialLoop)
+	safeGo("UpgradeLoop", e.UpgradeLoop)
 	e.Discovery()
-	go clipboardWatch(e.OnLocalClip, e.OnLocalClipImage)
+	safeGo("clipboardWatch", func() { clipboardWatch(e.OnLocalClip, e.OnLocalClipImage) })
 	cleanupOldBinary()
-	go e.UpdateLoop()
-	go e.AutomationLoop()
+	safeGo("UpdateLoop", e.UpdateLoop)
+	safeGo("AutomationLoop", e.AutomationLoop)
 	e.applyHotkeys()
 	e.CleanPartials()
-	go func() {
+	safeGo("pushThrottled", func() {
 		for range time.Tick(20 * time.Second) {
 			hub.PushThrottled()
 		}
-	}()
+	})
 	setAutostart(e.set.Autostart)
 	installSendTo()
 	if updated {

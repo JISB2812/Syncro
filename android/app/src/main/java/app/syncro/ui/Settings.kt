@@ -204,17 +204,19 @@ fun SettingsScreen() {
             Toggle("Enviar notificaciones", "Mostrar las notificaciones en tus otros equipos", e.settings.notifSync) { v -> e.updateSettings { notifSync = v } }
         }
 
-        val crash = remember(tick) { java.io.File(ctx.filesDir, "crash.txt").takeIf { it.exists() }?.readText() }
+        val crash = remember(tick) { app.syncro.svc.CrashLog.read(ctx).takeIf { it.isNotBlank() } }
         if (crash != null && tab == "conn") SCard {
-            STitle(Icons.Outlined.BugReport, "Último error")
-            Text(crash.take(1200), style = MaterialTheme.typography.bodySmall, maxLines = 14)
+            STitle(Icons.Outlined.BugReport, "Registro de fallos")
+            Text("Incluye tanto errores de la app como veces que Android cerró el proceso sin avisarle (memoria, batería del fabricante, etc.).", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(6.dp))
+            Text(crash.takeLast(1800), style = MaterialTheme.typography.bodySmall, maxLines = 20)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SBtn("Copiar", small = true, primary = true) {
                     ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Syncro error", crash))
-                    e.toast("Error copiado")
+                    e.toast("Registro copiado")
                 }
-                SBtn("Borrar", small = true) { java.io.File(ctx.filesDir, "crash.txt").delete(); tick++ }
+                SBtn("Borrar", small = true) { app.syncro.svc.CrashLog.clear(ctx); tick++ }
             }
         }
         if (tab == "conn") SCard {

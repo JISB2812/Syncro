@@ -79,7 +79,7 @@ val WIDGET_NAMES = linkedMapOf("devices" to "Mis equipos", "pcactions" to "Accio
 val WIDGET_OPTS = setOf("state", "tv", "shortcuts", "pcactions", "send")
 
 /** opt: opción propia del widget (id de equipo/TV o lista de destinos separada por comas). */
-data class WidgetCfg(val id: String, val size: Int, val on: Boolean, val opt: String = "")
+data class WidgetCfg(val id: String, val size: Int, val on: Boolean, val opt: String = "", val accent: String = "")
 
 data class ThemeConfig(
     val preset: String = "aurora", val overrides: Map<String, Int> = emptyMap(), val radius: Int? = null,
@@ -101,7 +101,7 @@ data class ThemeConfig(
     fun toJson(): String = JSONObject().apply {
         put("preset", preset); put("overrides", JSONObject(overrides.mapValues { it.value })); put("radius", radius ?: JSONObject.NULL)
         put("font", font ?: JSONObject.NULL); put("bgStyle", bgStyle ?: JSONObject.NULL); put("density", density)
-        put("widgets", JSONArray(widgets.map { JSONObject().put("id", it.id).put("size", it.size).put("on", it.on).put("opt", it.opt) }))
+        put("widgets", JSONArray(widgets.map { JSONObject().put("id", it.id).put("size", it.size).put("on", it.on).put("opt", it.opt).put("accent", it.accent) }))
         put("homeTitle", homeTitle)
     }.toString()
 
@@ -116,7 +116,7 @@ data class ThemeConfig(
         fun parse(s: String?): ThemeConfig = runCatching {
             val o = JSONObject(s!!)
             val ov = o.optJSONObject("overrides")?.let { j -> j.keys().asSequence().associateWith { j.getInt(it) } } ?: emptyMap()
-            val ws = o.optJSONArray("widgets")?.let { a -> List(a.length()) { a.getJSONObject(it).let { w -> WidgetCfg(w.getString("id"), w.optInt("size", 1), w.optBoolean("on", true), w.optString("opt")) } } }
+            val ws = o.optJSONArray("widgets")?.let { a -> List(a.length()) { a.getJSONObject(it).let { w -> WidgetCfg(w.getString("id"), w.optInt("size", 1), w.optBoolean("on", true), w.optString("opt"), w.optString("accent")) } } }
                 ?: defaultWidgets()
             val known = ws.filter { it.id in WIDGET_NAMES }
             val missing = defaultWidgets().filter { d -> known.none { it.id == d.id } }

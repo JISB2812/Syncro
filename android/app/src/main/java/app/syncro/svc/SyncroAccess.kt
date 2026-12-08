@@ -283,9 +283,25 @@ class SyncroAccess : AccessibilityService() {
 
     fun inject(m: JSONObject) { try { injectNow(m) } catch (_: Throwable) { } }
 
+    private var lastHaptic = 0L
+
+    /** Vibración breve para que quien tiene el teléfono en la mano note que alguien lo está controlando a
+     * distancia. Se dispara solo en inicios de acción (no en cada movimiento) y con un mínimo de 400ms
+     * entre toques, para que avise sin convertirse en un zumbido constante. Apagada por defecto. */
+    private fun hapticTick(): Unit = safe {
+        if (!App.engine.ext.d.hapticsOnControl) return@safe
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastHaptic < 400) return@safe
+        lastHaptic = now
+        val v = getSystemService(android.os.Vibrator::class.java) ?: return@safe
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(18, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+        else @Suppress("DEPRECATION") v.vibrate(18)
+    }
+
     private fun injectNow(m: JSONObject) {
         val k = m.optString("k")
         val kvm = kvmEdge != null && !m.has("x")
+        if (k in HAPTIC_KINDS) hapticTick()
         when (k) {
             "click" -> if (kvm) tap(cx, cy) else { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); tap(x, y) }
             "longpress" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); tap(x, y, true) }
@@ -346,8 +362,11 @@ class SyncroAccess : AccessibilityService() {
             else -> { cy = 2f; cx = (y * w).toFloat() }
         }
         if (cursor == null) {
-            val v = CursorView(this)
-            val lp = WindowManager.LayoutParams(dp(26), dp(26), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            val x = App.engine.ext.d
+            val size = x.cursorSize.coerceIn(18, 40)
+            val col = x.cursorColor.takeIf { it.isNotEmpty() }?.let { runCatching { Color.parseColor(it) }.getOrNull() } ?: Color.WHITE
+            val v = CursorView(this, col)
+            val lp = WindowManager.LayoutParams(dp(size), dp(size), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
@@ -391,9 +410,13 @@ class SyncroAccess : AccessibilityService() {
         runCatching { wm.updateViewLayout(v, lp) }
     }
 
-    class CursorView(c: Context) : View(c) {
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
-        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 2.5f }
+    class CursorView(c: Context, fillColor: Int = Color.WHITE) : View(c) {
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fillColor; style = Paint.Style.FILL }
+        // Contorno oscuro si el color elegido es claro, claro si es oscuro, para que el cursor se vea en cualquier fondo.
+        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (androidx.core.graphics.ColorUtils.calculateLuminance(fillColor) > 0.5) Color.BLACK else Color.WHITE
+            style = Paint.Style.STROKE; strokeWidth = 2.5f
+        }
         override fun onDraw(c: Canvas) {
             val s = width / 26f
             val p = Path().apply {
@@ -406,5 +429,6 @@ class SyncroAccess : AccessibilityService() {
 
     companion object {
         @Volatile var instance: SyncroAccess? = null
+        private val HAPTIC_KINDS = setOf("click", "longpress", "swipe", "dstart", "down", "key", "global")
     }
 }

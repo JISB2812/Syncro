@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import app.syncro.core.Device
 
 @Composable
-fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Int = 16, accent: androidx.compose.ui.graphics.Color? = null, content: @Composable ColumnScope.() -> Unit) {
     val s = LocalSyn.current
     Column(
-        modifier.clip(s.shape).background(s.surface).border(1.dp, s.line, s.shape)
+        modifier.clip(s.shape).background(s.surface).border(if (accent != null) 2.dp else 1.dp, accent ?: s.line, s.shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(pad.dp),
         content = content,
     )
