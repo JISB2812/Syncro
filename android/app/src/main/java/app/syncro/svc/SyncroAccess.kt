@@ -169,6 +169,7 @@ class SyncroAccess : AccessibilityService() {
             override fun onCancelled(g: GestureDescription?) { safe { dragBusy = false; dragStroke = null; dragEnd = false } }
         }
         runCatching { if (!dispatchGesture(GestureDescription.Builder().addStroke(next).build(), cb, main)) { dragBusy = false; dragStroke = null } }
+            .onFailure { dragBusy = false; dragStroke = null } // si dispatchGesture lanza, no se queda "ocupado" para siempre
     }
 
     private fun dragStart(x: Float, y: Float): Unit = safe {
@@ -180,6 +181,7 @@ class SyncroAccess : AccessibilityService() {
             override fun onCancelled(g: GestureDescription?) { safe { dragBusy = false; dragStroke = null } }
         }
         runCatching { if (!dispatchGesture(GestureDescription.Builder().addStroke(st).build(), cb, main)) { dragBusy = false; dragStroke = null } }
+            .onFailure { dragBusy = false; dragStroke = null }
     }
 
     fun tap(x: Float, y: Float, long: Boolean = false) = gesture(Path().apply { moveTo(x, y) }, if (long) 650 else 40)

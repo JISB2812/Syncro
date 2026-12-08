@@ -386,3 +386,6 @@ Por defecto se activan Tomar foto, Mis botones y Rutinas; el resto se activa en 
 ## 40. Novedades v2.26.1 (accesibilidad más estable)
 - Corregidos varios puntos del servicio de accesibilidad (control remoto, arrastre, cursor KVM, teclado remoto) donde una excepción podía escapar en el hilo principal y cerrar la app. Eso es lo que hace que Android marque el servicio como "no funciona correctamente" y lo desactive, aunque el interruptor en Ajustes siga mostrando "activado" — son dos cosas distintas: el interruptor del sistema y si el proceso sigue vivo.
 - Si ves "Este servicio no funciona correctamente" bajo el interruptor de Syncro en Accesibilidad, es ese aviso del sistema; con este arreglo debería dejar de aparecer. Si vuelve a pasar, avísame qué estabas haciendo en ese momento (controlando el teléfono, escribiendo texto remoto, moviendo el cursor, etc.) para acotar la causa.
+
+## 41. Novedades v2.26.2 (corrección menor de arrastre)
+- Corregido un caso donde el arrastre continuo (mantener y mover) podía quedar "atascado" si un gesto fallaba a mitad de camino, encontrado al revisar la accesibilidad por el reporte de desconexiones.
