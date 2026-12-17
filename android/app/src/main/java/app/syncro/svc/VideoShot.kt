@@ -56,7 +56,9 @@ object VideoShot {
         if (id == null) { done(null, if (front) "Este equipo no tiene cámara frontal" else "Este equipo no tiene cámara trasera"); return }
         if (ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { done(null, "Falta el permiso de cámara de Syncro"); return }
         val withAudio = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        val dur = secs.coerceIn(2, 30)
+        // Tope subido de 30s a 3 min: a resolución 1080p/4K un clip de 3 min pesa decenas de MB, pero la
+        // transferencia ya reanuda por hash si se corta, así que ya no hace falta limitarlo tan corto.
+        val dur = secs.coerceIn(2, 180)
         val out = java.io.File(ctx.cacheDir, "clip").apply { mkdirs() }.let { java.io.File(it, "sx_${System.currentTimeMillis()}.mp4") }
         val th = HandlerThread("video").apply { start() }
         val h = Handler(th.looper)

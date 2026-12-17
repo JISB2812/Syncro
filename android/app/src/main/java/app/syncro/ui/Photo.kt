@@ -426,7 +426,7 @@ fun PhotoScreen() {
                         }
                     }
                 }
-                OptRow("Duración") { listOf(5, 8, 15, 30).forEach { k -> FilterChip(vSecs == k, { vSecs = k }, { Text("${k}s") }) } }
+                OptRow("Duración") { listOf(5, 8, 15, 30, 60, 120, 180).forEach { k -> FilterChip(vSecs == k, { vSecs = k }, { Text(if (k < 60) "${k}s" else "${k / 60}min") }) } }
                 SBtn(if (vBusy) "Grabando…" else if (LOCAL in vSel) "Grabar video" else "Pedir video", Modifier.fillMaxWidth(), icon = Icons.Outlined.Videocam, primary = true) { if (!vBusy) shootVideo() }
                 if (vMsg.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(vMsg, style = MaterialTheme.typography.bodySmall) }
             }

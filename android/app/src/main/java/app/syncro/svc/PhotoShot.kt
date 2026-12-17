@@ -185,7 +185,10 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
                                 if (closed || my != attemptNo) { runCatching { s.close() }; return }
                                 sess = s
                                 startPreview(first = true)
-                                h.postDelayed({ if (!ready) { ready = true; pump() } }, if (view == null) 900 else 1500) // tope de espera de AE/AF (más corto sin visor, para soltar la cámara antes)
+                                // Tope de espera de AE/AF: con visor, 1500ms siempre. Sin visor (captura remota), 900ms solo en
+                                // "Rápida" — en "Alta"/"Máxima" se espera igual que con visor, porque una foto desenfocada o
+                                // mal expuesta por cortar la convergencia no es "más rápida", es peor calidad.
+                                h.postDelayed({ if (!ready) { ready = true; pump() } }, if (view == null && quality == "rapida") 900 else 1500)
                             }
                             override fun onConfigureFailed(s: CameraCaptureSession) { if (my == attemptNo) retryOrFail(id, "No se pudo configurar la cámara " + (if (front) "frontal" else "trasera") + " (id $id)") }
                         }, h)
