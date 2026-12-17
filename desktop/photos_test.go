@@ -18,8 +18,10 @@ func TestPhotoGallery(t *testing.T) {
 		t.Fatal("no debe servir archivos fuera de la lista ni inexistentes")
 	}
 	e.photoAction("photo_del", "Foto1.jpg")
-	if _, err := os.Stat(p); err == nil || len(e.photos) != 1 {
-		t.Fatal("photo_del debe borrar el archivo y quitarlo de la lista")
+	// savePhotos también poda cualquier otra entrada cuyo archivo ya no exista (DB#18): "../x" nunca
+	// se creó en disco, así que queda fuera junto con "Foto1.jpg".
+	if _, err := os.Stat(p); err == nil || len(e.photos) != 0 {
+		t.Fatal("photo_del debe borrar el archivo pedido y podar las entradas sin archivo en disco")
 	}
 }
 

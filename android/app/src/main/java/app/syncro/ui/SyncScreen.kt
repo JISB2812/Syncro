@@ -48,7 +48,7 @@ fun SyncScreen() {
                 Text("Sin «Acceso a todos los archivos» se usa la carpeta privada de Syncro (no se ve fácil desde otras apps). Concédelo en Ajustes → Configuración inicial y vuelve a activar.", style = MaterialTheme.typography.bodySmall) }
             if (fs != null) {
                 Spacer(Modifier.height(8.dp))
-                Text("${fs.files()} archivos" + (if (fs.pending() > 0) " · ${fs.pending()} en camino" else "") +
+                Text(app.syncro.core.plural(fs.files(), "archivo") + (if (fs.pending() > 0) " · ${fs.pending()} en camino" else "") +
                     " · última recepción: " + (if (fs.last > 0) fmt.format(java.util.Date(fs.last * 1000)) else "—") + if (fs.err.isNotEmpty()) " · ${fs.err}" else "",
                     style = MaterialTheme.typography.bodySmall, color = s.accent)
                 Spacer(Modifier.height(8.dp))

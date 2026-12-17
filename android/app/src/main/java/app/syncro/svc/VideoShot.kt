@@ -52,7 +52,9 @@ object VideoShot {
         val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
         val id = lensId?.takeIf { lid -> runCatching { cm.getCameraCharacteristics(lid).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
             ?: CamLens.best(ctx, front)
-            ?: runCatching { cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrNull()
+            // Igual que en CamLens.list: un id que falle no debe tumbar la búsqueda de los demás.
+            ?: runCatching { cm.cameraIdList.toList() }.getOrDefault(emptyList())
+                .firstOrNull { id -> runCatching { cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
         if (id == null) { done(null, if (front) "Este equipo no tiene cámara frontal" else "Este equipo no tiene cámara trasera"); return }
         if (ctx.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { done(null, "Falta el permiso de cámara de Syncro"); return }
         val withAudio = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

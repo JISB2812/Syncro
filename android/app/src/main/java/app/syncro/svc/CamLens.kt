@@ -29,7 +29,13 @@ object CamLens {
     fun list(ctx: Context, front: Boolean): List<LensOpt> {
         val cm = ctx.getSystemService(CameraManager::class.java) ?: return emptyList()
         val want = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
-        val all = runCatching { cm.cameraIdList.filter { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrDefault(emptyList())
+        // Bug real (reportado en una Lenovo Tab P11 con cámara frontal): si getCameraCharacteristics()
+        // lanza para CUALQUIER id de la lista (p.ej. un id lógico/auxiliar que algunos fabricantes exponen
+        // y que no se puede consultar bien), un solo runCatching envolviendo todo el filter() abortaba la
+        // enumeración completa y hacía parecer que el equipo "no tiene cámara frontal" aunque sí la tenga.
+        // Ahora cada id se evalúa por separado: uno que falle se descarta, no tumba a los demás.
+        val idList = runCatching { cm.cameraIdList.toList() }.getOrDefault(emptyList())
+        val all = idList.filter { id -> runCatching { cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
         // Descarta sensores auxiliares (profundidad, IR de desbloqueo facial, monocromo): sin BACKWARD_COMPATIBLE no sirven para fotos normales
         // y, al ser a veces los de más resolución, podían elegirse como "mejor cámara" y fallar (típico en la frontal).
         val ids = all.filter { id -> runCatching { cm.getCameraCharacteristics(id).get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE) != false }.getOrDefault(true) }

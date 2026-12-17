@@ -53,8 +53,17 @@ func (e *Engine) photoAction(a, name string) {
 }
 
 // La lista de fotos recibidas se guarda en photos.json: sobrevive a reinicios de Syncro (y entra en el respaldo).
+// Antes de guardar se poda cualquier entrada cuyo archivo ya no exista (borrado a mano fuera de la app), para
+// que el .json no crezca sin límite entre reinicios.
 func (e *Engine) savePhotos() {
 	e.mu.Lock()
+	keep := e.photos[:0:0]
+	for _, p := range e.photos {
+		if _, err := os.Stat(p.S("path")); err == nil {
+			keep = append(keep, p)
+		}
+	}
+	e.photos = keep
 	b, _ := json.Marshal(e.photos)
 	e.mu.Unlock()
 	os.WriteFile(filepath.Join(e.dir, "photos.json"), b, 0600)

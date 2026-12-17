@@ -104,3 +104,6 @@ class Ext(private val file: File) {
         }.getOrNull()
     }
 }
+
+/** "1 archivo" / "3 archivos": evita el "1 archivos" pegado que quedaba al concatenar el conteo a secas. */
+fun plural(n: Int, s: String, p: String = s + "s") = "$n ${if (n == 1) s else p}"

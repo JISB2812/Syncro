@@ -40,6 +40,12 @@ type Manifest struct {
 }
 
 // Formato de cada .bin: nonce(12) || AES-256-GCM(datos), AAD = nombre del recurso.
+//
+// Rol real de este AES (auditoría externa #6): la clave vive en el propio binario público, así que este
+// cifrado NO protege contra nadie que decompile Syncro — su función es solo ofuscar el contenido del
+// paquete frente a una lectura casual del repo de distribución (sx-dist) y evitar que un CDN/caché
+// intermedio sirva binarios "en claro" fácilmente identificables. La protección de integridad real contra
+// manipulación viene de la firma Ed25519 verificada en update.go antes de instalar, no de este AES.
 func openBox(name string, data []byte) ([]byte, error) {
 	if len(data) < 12+16 {
 		return nil, errors.New("paquete corrupto")

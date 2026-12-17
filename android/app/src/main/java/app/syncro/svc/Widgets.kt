@@ -229,7 +229,7 @@ class WSync : SxWidget() {
         val fs = App.engine.fsync
             ?: return WView.Lines("🔁 Carpeta sincronizada", "Desactivada · actívala en Syncro → Sincronizar", emptyList(), WCell("Activar", WAct("route", "sync")), null)
         val log = synchronized(fs) { fs.log.take(2) }
-        return WView.Lines("🔁 Carpeta sincronizada", "${fs.files()} archivos" + (if (fs.pending() > 0) " · ${fs.pending()} en camino" else "") +
+        return WView.Lines("🔁 Carpeta sincronizada", app.syncro.core.plural(fs.files(), "archivo") + (if (fs.pending() > 0) " · ${fs.pending()} en camino" else "") +
                 (if (fs.last > 0) " · última: ${Widgets.ago(fs.last)}" else "") + if (fs.err.isNotEmpty()) " · ${fs.err}" else "",
             log.map { (k, n, ts) -> WCell("$n\n$k · ${Widgets.ago(ts)}", WAct("route", "sync")) },
             WCell("Sincronizar ahora", WAct("sync")), WCell("Abrir", WAct("route", "sync")))

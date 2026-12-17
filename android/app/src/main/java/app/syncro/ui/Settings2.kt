@@ -58,7 +58,7 @@ fun ExtSettingsCards(tab: String) {
     if (tab == "priv") SCard {
         STitle(Icons.Outlined.PrivacyTip, "Privacidad")
         Row2("Permitir explorar archivos y fotos", "Otros equipos pueden ver carpetas y galería de este teléfono", x.allowBrowse) { v -> e.extUpdate { it.copy(allowBrowse = v) } }
-        Row2("Confirmar acciones sensibles", "Rechaza apagar, borrar o renombrar archivos pedidos desde otro equipo", x.confirmSensitive) { v -> e.extUpdate { it.copy(confirmSensitive = v) } }
+        Row2("Bloquear acciones sensibles", "Rechaza de plano apagar, borrar o renombrar archivos pedidos desde otro equipo (no pide confirmar, bloquea directamente)", x.confirmSensitive) { v -> e.extUpdate { it.copy(confirmSensitive = v) } }
         Row2("Proteger datos sensibles", "No se envían al portapapeles compartido las contraseñas y datos que Android marca como sensibles (gestores de contraseñas).", x.protectClip) { v -> e.extUpdate { it.copy(protectClip = v) } }
         Row2("Permitir fotos remotas", "Un equipo vinculado con permiso de control puede pedir una foto (frontal/trasera) desde su sección Cámara. Queda en Actividad.", x.allowRemotePhoto) { v -> e.extUpdate { it.copy(allowRemotePhoto = v) } }
         Row2("Vibrar al ser controlado", "Una vibración breve cada vez que alguien hace clic o toca algo a distancia, para que lo notes", x.hapticsOnControl) { v -> e.extUpdate { it.copy(hapticsOnControl = v) } }

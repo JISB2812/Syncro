@@ -161,7 +161,7 @@ object HomeExtras {
         val fs = remember(tick) { App.engine.fsync }
         STitle(Icons.Outlined.FolderShared, "Carpeta sincronizada")
         if (fs == null) { EmptyText("Desactivada."); SBtn("Activar", small = true) { go("sync") }; return }
-        Text("${fs.files()} archivos" + if (fs.pending() > 0) " · ${fs.pending()} en camino" else "", style = MaterialTheme.typography.bodyMedium)
+        Text(app.syncro.core.plural(fs.files(), "archivo") + (if (fs.pending() > 0) " · ${fs.pending()} en camino" else ""), style = MaterialTheme.typography.bodyMedium)
         synchronized(fs) { fs.log.firstOrNull() }?.let { (k, n, _) -> Text("$n · $k", style = MaterialTheme.typography.bodySmall, color = s.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Spacer(Modifier.height(6.dp)); SBtn("Sincronizar ahora", small = true, primary = true) { Thread { App.engine.syncRound(true) }.start() }
     }

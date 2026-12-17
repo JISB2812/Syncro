@@ -49,7 +49,7 @@ class ShareActivity : androidx.fragment.app.FragmentActivity() {
             SCard(Modifier.fillMaxWidth()) {
                 STitle(Icons.Outlined.Share, "Enviar con Syncro")
                 when {
-                    uris.isNotEmpty() -> Text("${uris.size} archivo(s)", style = MaterialTheme.typography.bodyMedium)
+                    uris.isNotEmpty() -> Text(app.syncro.core.plural(uris.size, "archivo"), style = MaterialTheme.typography.bodyMedium)
                     else -> Text(subject.ifBlank { text }, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(12.dp))

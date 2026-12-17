@@ -137,7 +137,9 @@ class PhotoRig(private val ctx: Context, private val front: Boolean, val quality
         // como último respaldo, la primera que haya (equipos de una sola cámara por lado).
         val id0 = lensId?.takeIf { lid -> runCatching { cm.getCameraCharacteristics(lid).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
             ?: CamLens.best(ctx, front)
-            ?: runCatching { cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want } }.getOrNull()
+            // Igual que en CamLens.list: un id que falle no debe tumbar la búsqueda de los demás.
+            ?: runCatching { cm.cameraIdList.toList() }.getOrDefault(emptyList())
+                .firstOrNull { id -> runCatching { cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false) }
         val id = if (id0 != null && id0 in failedIds) CamLens.list(ctx, front).firstOrNull { it.id !in failedIds }?.id ?: id0 else id0
         val my = ++attemptNo
         if (id == null) { failAll(if (front) "Este equipo no tiene cámara frontal" else "Este equipo no tiene cámara trasera"); return }

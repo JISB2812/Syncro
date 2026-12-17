@@ -367,6 +367,7 @@ fun PhotoScreen() {
                     Spacer(Modifier.height(8.dp))
                     OptRow("Calidad") { listOf("rapida" to "Rápida", "alta" to "Alta", "maxima" to "Máxima").forEach { (k, l) -> FilterChip(quality == k, { quality = k }, { Text(l) }) } }
                     Text(when (quality) { "rapida" -> "≈8 MP: se envía más rápido."; "maxima" -> "Resolución completa del sensor: pesa más y tarda más en enviarse."; else -> "≈16 MP: buena calidad y envío razonable." }, style = MaterialTheme.typography.bodySmall)
+                    Text("Syncro usa la cámara directamente (Camera2), no el procesado de la app de cámara del fabricante: el resultado es nítido pero no busca imitar su estilo de color.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))
                     val zr = rig?.zoomRange
                     OptRow("Zoom") { listOf(1f, 2f, 3f, 5f).filter { zr == null || it <= zr.endInclusive }.forEach { z -> FilterChip(zoom == z, { zoom = z }, { Text("${z.toInt()}×") }) } }
