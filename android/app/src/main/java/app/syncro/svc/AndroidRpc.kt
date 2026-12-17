@@ -45,6 +45,7 @@ object AndroidRpc {
             if (!allFiles()) throw SecurityException("Concede «Acceso a todos los archivos» a Syncro en Ajustes del teléfono.")
             val d = safe(a.optString("path"))
             val list = (d.listFiles() ?: throw IllegalStateException("No se puede abrir la carpeta")).take(3000)
+                .filter { it.name != TRASH_DIR } // la papelera de "fs_del" no se mezcla con el explorador normal
                 .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
             json("path" to d.path, "list" to JSONArray(list.map { json("n" to it.name, "d" to it.isDirectory, "s" to it.length(), "m" to it.lastModified() / 1000) }))
         }
@@ -54,7 +55,10 @@ object AndroidRpc {
             App.engine.sendFileAsync(a.optString("_peer"), f.name, f.length(), a.optBoolean("open"), "") { f.inputStream() }
             json("name" to f.name)
         }
-        "fs_del" -> { val f = safe(a.optString("path")); require(f.path != sd.canonicalPath); check(f.deleteRecursively()) { "No se pudo borrar" }; null }
+        // Crítico #1 de la auditoría externa: antes "fs_del" borraba para siempre apenas llegaba el comando
+        // remoto. Ahora mueve a una papelera local (purgada sola a los 7 días) — la app de Windows ya hacía
+        // algo equivalente; esto empareja a Android. Ver trash*() más abajo para restaurar/vaciar desde Ajustes.
+        "fs_del" -> { val f = safe(a.optString("path")); require(f.path != sd.canonicalPath); check(trash(f)) { "No se pudo borrar" }; null }
         "fs_ren" -> {
             val f = safe(a.optString("path")); val n = File(a.optString("name")).name
             require(n.isNotEmpty() && !n.contains(Regex("[\\\\/:*?\"<>|]"))) { "nombre inválido" }
@@ -147,5 +151,59 @@ object AndroidRpc {
             while (c.moveToNext() && out.length() < n) out.put(json("from" to c.getString(0), "body" to c.getString(1), "ts" to c.getLong(2)))
         }
         return JSONObject().put("items", out)
+    }
+
+    // ---- Papelera de "fs_del" (Crítico #1 de la auditoría externa) ----
+    // Cada entrada se guarda como "<epochMillis>_<ruta relativa con / → ‖>" para poder reconstruir dónde
+    // restaurarla sin depender de metadatos aparte. Solo accesible localmente desde Ajustes, nunca por RPC
+    // remoto: quien borra un archivo no debe poder también vaciar la papelera desde otro equipo.
+    private const val TRASH_DIR = ".syncro_trash"
+    private const val TRASH_TTL_MS = 7L * 24 * 3600 * 1000
+    private fun trashDir(): File = File(sd, TRASH_DIR).apply { mkdirs() }
+    private fun encRel(rel: String) = rel.replace("/", "‖")
+    private fun decRel(enc: String) = enc.replace("‖", "/")
+
+    private fun uniqueIn(dir: File, name: String): File {
+        var f = File(dir, name); var i = 1
+        val dot = name.lastIndexOf('.'); val base = if (dot > 0) name.substring(0, dot) else name; val ext = if (dot > 0) name.substring(dot) else ""
+        while (f.exists()) { f = File(dir, "$base ($i)$ext"); i++ }
+        return f
+    }
+
+    /** Mueve a la papelera en vez de borrar para siempre; si falla el rename (p. ej. cruza de sistema de archivos), copia y borra. */
+    private fun trash(f: File): Boolean {
+        purgeTrash()
+        val rel = f.relativeTo(sd).path
+        val dest = File(trashDir(), "${System.currentTimeMillis()}_${encRel(rel)}")
+        if (f.renameTo(dest)) return true
+        return runCatching { f.copyRecursively(dest, overwrite = true) && f.deleteRecursively() }.getOrDefault(false)
+    }
+
+    /** Entradas de la papelera: nombre original, cuándo se borró y tamaño aproximado. Solo uso local (Ajustes). */
+    fun trashList(): List<Triple<String, Long, Long>> = purgeTrash().let {
+        (trashDir().listFiles() ?: emptyArray()).mapNotNull { f ->
+            val us = f.name.indexOf('_'); if (us < 0) return@mapNotNull null
+            val ts = f.name.take(us).toLongOrNull() ?: return@mapNotNull null
+            Triple(decRel(f.name.substring(us + 1)), ts, if (f.isDirectory) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else f.length())
+        }.sortedByDescending { it.second }
+    }
+
+    /** Restaura por el nombre original (tal como lo da trashList) a su ubicación de origen; si ya existe algo ahí, no pisa — crea "(1)". */
+    fun trashRestore(ctx: Context, originalRel: String): Boolean {
+        val entry = (trashDir().listFiles() ?: emptyArray()).firstOrNull { decRel(it.name.substringAfter('_')) == originalRel } ?: return false
+        val target = File(sd, originalRel)
+        target.parentFile?.mkdirs()
+        val dest = if (target.exists()) uniqueIn(target.parentFile ?: sd, target.name) else target
+        return entry.renameTo(dest) || runCatching { entry.copyRecursively(dest, overwrite = false) && entry.deleteRecursively() }.getOrDefault(false)
+    }
+
+    fun trashEmpty() { trashDir().listFiles()?.forEach { it.deleteRecursively() } }
+
+    private fun purgeTrash() {
+        val now = System.currentTimeMillis()
+        (trashDir().listFiles() ?: emptyArray()).forEach { f ->
+            val ts = f.name.substringBefore('_').toLongOrNull() ?: 0L
+            if (now - ts > TRASH_TTL_MS) f.deleteRecursively()
+        }
     }
 }

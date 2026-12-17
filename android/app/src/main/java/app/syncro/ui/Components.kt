@@ -118,7 +118,8 @@ fun devIcon(d: Device): ImageVector = when {
 @Composable
 fun BatteryRing(level: Int, charging: Boolean, size: androidx.compose.ui.unit.Dp = 46.dp, icon: ImageVector? = null) {
     val s = LocalSyn.current
-    val anim by androidx.compose.animation.core.animateFloatAsState(if (level < 0) 0f else level / 100f, androidx.compose.animation.core.tween(700), label = "bat")
+    val rm = app.syncro.App.engine.ext.d.reducedMotion
+    val anim by androidx.compose.animation.core.animateFloatAsState(if (level < 0) 0f else level / 100f, androidx.compose.animation.core.tween(if (rm) 0 else 700), label = "bat")
     val col = when { level in 0..15 && !charging -> Color(0xFFF87171); charging -> Color(0xFF34D399); else -> s.accent }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {

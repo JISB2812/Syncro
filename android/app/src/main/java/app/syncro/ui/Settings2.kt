@@ -26,6 +26,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.syncro.App
 import app.syncro.core.*
 
+private fun fmtSize(b: Long) = when {
+    b >= 1 shl 20 -> "%.1f MB".format(b / (1 shl 20).toFloat())
+    b >= 1 shl 10 -> "%.0f KB".format(b / (1 shl 10).toFloat())
+    else -> "$b B"
+}
+
 @Composable
 private fun Row2(title: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -67,6 +73,28 @@ fun ExtSettingsCards(tab: String) {
         if (x.allowSms) SBtn("Conceder permiso de SMS", small = true) { smsPerm.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)) }
         if (!app.syncro.svc.AndroidRpc.allFiles()) { Spacer(Modifier.height(6.dp))
             SBtn("Conceder acceso a todos los archivos", small = true, icon = Icons.Outlined.FolderOpen) { runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+    }
+
+    // Papelera de "fs_del": un borrado pedido desde otro equipo ya no es permanente al toque — queda acá 7 días.
+    if (tab == "priv") SCard {
+        STitle(Icons.Outlined.DeleteOutline, "Papelera de borrados remotos")
+        var tick by remember { mutableIntStateOf(0) }
+        val items = remember(tick) { app.syncro.svc.AndroidRpc.trashList() }
+        Text("Lo que otro equipo borra con «Borrar» en el explorador queda acá 7 días antes de borrarse de verdad, por si fue un error.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(6.dp))
+        if (items.isEmpty()) EmptyText("Vacía.") else {
+            val fmt = remember { java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale("es")) }
+            items.take(20).forEach { (rel, ts, size) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(rel.substringAfterLast('/'), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text("${fmt.format(java.util.Date(ts))} · ${fmtSize(size)}", style = MaterialTheme.typography.bodySmall, color = s.muted)
+                    }
+                    SBtn("Restaurar", small = true) { app.syncro.svc.AndroidRpc.trashRestore(ctx, rel); tick++ }
+                }
+            }
+            Spacer(Modifier.height(6.dp)); SBtn("Vaciar papelera", small = true) { app.syncro.svc.AndroidRpc.trashEmpty(); tick++ }
+        }
     }
 
     if (tab == "me") SCard {

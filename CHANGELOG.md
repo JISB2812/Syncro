@@ -2,6 +2,20 @@
 
 Formato: `vX.Y.Z` · es/en. Fuente: commits + `claude/syncro-plan-mejoras-v4.md`.
 
+## v2.31.0
+
+**es** — 2 de los 4 críticos de la auditoría externa, resueltos: error de disco ignorado al recibir
+archivos (ahora corta de inmediato en vez de seguir hasta fallar el hash final), y borrado remoto ya no
+es permanente (papelera local de 7 días con restaurar/vaciar desde Ajustes). Más mejoras P3 del plan de
+360: toggle "Reducir movimiento" y háptico diferenciado por tipo de evento (clic/tecla/arrastre/mantener
+presionado ya no vibran todos igual).
+
+**en** — 2 of the 4 external-audit criticals, fixed: disk write errors were silently ignored while
+receiving files (now cuts immediately instead of failing only at the final hash check), and remote
+deletion is no longer permanent (local 7-day trash with restore/empty in Settings). More P3 plan items:
+a "Reduce motion" toggle and per-event-type haptic patterns (click/key/drag/long-press no longer all
+vibrate the same way).
+
 ## v2.30.0
 
 **es** — Lote de mejoras de bajo riesgo y esfuerzo chico del plan de 360 mejoras (12 áreas): texto corregido

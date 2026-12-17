@@ -179,7 +179,24 @@ func (e *Engine) onChunk(s *Session, b []byte) {
 	if r == nil {
 		return
 	}
-	n, _ := r.f.Write(b[4:])
+	// Crítico #4 de la auditoría externa: antes se ignoraba el error de Write (n, _ := r.f.Write(...)) y la
+	// transferencia seguía recibiendo trozos hasta fallar recién en la verificación de hash final —
+	// pudiendo quedar minutos escribiendo en un disco ya lleno o con error de E/S. Ahora se corta de inmediato.
+	n, err := r.f.Write(b[4:])
+	if err != nil {
+		s.rmu.Lock()
+		delete(s.recv, xid)
+		s.rmu.Unlock()
+		r.f.Close()
+		if r.part != "" {
+			os.Remove(r.part)
+		} else {
+			os.Remove(r.path)
+		}
+		s.C.Send(Msg{"t": "file_cancel", "xid": xid, "by": "recv", "why": "Error al escribir en disco (¿se llenó o se desconectó?)"})
+		e.setTransfer(r.tid, Msg{"state": "error"})
+		return
+	}
 	r.h.Write(b[4 : n+4])
 	r.got += int64(n)
 	e.setTransfer(r.tid, Msg{"done": r.got, "speed": speed(r.got-r.off, r.start)})

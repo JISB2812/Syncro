@@ -287,21 +287,30 @@ class SyncroAccess : AccessibilityService() {
 
     /** Vibración breve para que quien tiene el teléfono en la mano note que alguien lo está controlando a
      * distancia. Se dispara solo en inicios de acción (no en cada movimiento) y con un mínimo de 400ms
-     * entre toques, para que avise sin convertirse en un zumbido constante. Apagada por defecto. */
-    private fun hapticTick(): Unit = safe {
+     * entre toques, para que avise sin convertirse en un zumbido constante. Apagada por defecto.
+     * Animación #7 del plan 360: el patrón ahora distingue el tipo de evento en vez de ser siempre el mismo
+     * golpe de 18ms — un toque se siente distinto de un arrastre o de una tecla, sin tener que mirar la pantalla. */
+    private fun hapticTick(k: String): Unit = safe {
         if (!App.engine.ext.d.hapticsOnControl) return@safe
         val now = SystemClock.elapsedRealtime()
         if (now - lastHaptic < 400) return@safe
         lastHaptic = now
         val v = getSystemService(android.os.Vibrator::class.java) ?: return@safe
-        if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(18, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-        else @Suppress("DEPRECATION") v.vibrate(18)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val eff = when (k) {
+                "longpress" -> android.os.VibrationEffect.createOneShot(40, android.os.VibrationEffect.DEFAULT_AMPLITUDE) // un solo golpe, más largo
+                "swipe", "dstart" -> android.os.VibrationEffect.createOneShot(10, 100) // más suave y corto: se repite seguido al arrastrar
+                "key" -> android.os.VibrationEffect.createWaveform(longArrayOf(0, 10, 40, 10), intArrayOf(0, 180, 0, 180), -1) // doble golpecito, como una tecla
+                else -> android.os.VibrationEffect.createOneShot(18, android.os.VibrationEffect.DEFAULT_AMPLITUDE) // click/down/global: el golpe simple de siempre
+            }
+            v.vibrate(eff)
+        } else @Suppress("DEPRECATION") v.vibrate(18)
     }
 
     private fun injectNow(m: JSONObject) {
         val k = m.optString("k")
         val kvm = kvmEdge != null && !m.has("x")
-        if (k in HAPTIC_KINDS) hapticTick()
+        if (k in HAPTIC_KINDS) hapticTick(k)
         when (k) {
             "click" -> if (kvm) tap(cx, cy) else { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); tap(x, y) }
             "longpress" -> { val (x, y) = px(m.optDouble("x"), m.optDouble("y")); tap(x, y, true) }

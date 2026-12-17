@@ -1,5 +1,6 @@
 package app.syncro.ui
 
+import app.syncro.App
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,6 +120,17 @@ fun CustomizeScreen() {
             }
             Spacer(Modifier.height(8.dp))
             Text("Widget de pantalla de inicio: mantén pulsado el fondo de tu inicio → Widgets → Syncro. Usa los colores de este tema.", style = MaterialTheme.typography.bodySmall)
+        }
+        SCard {
+            STitle(Icons.Outlined.MotionPhotosOff, "Movimiento")
+            val st by App.engine.state.collectAsStateWithLifecycle()
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Reducir movimiento", style = MaterialTheme.typography.titleMedium)
+                    Text("Apaga las transiciones y animaciones propias de Syncro (no las del sistema). Útil si te marean o prefieres algo más estático.", style = MaterialTheme.typography.bodySmall)
+                }
+                SSwitch(st.x.reducedMotion) { v -> App.engine.extUpdate { it.copy(reducedMotion = v) } }
+            }
         }
     }
     editing?.let { (k, label) ->

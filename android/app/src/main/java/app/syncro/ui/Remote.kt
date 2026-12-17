@@ -216,7 +216,8 @@ fun RemoteViewer(pid: String, onClose: () -> Unit) {
             })
             // Marca visual de cada toque enviado.
             val fade = remember { androidx.compose.animation.core.Animatable(0f) }
-            LaunchedEffect(tapN) { if (tapN > 0) { fade.snapTo(1f); fade.animateTo(0f, androidx.compose.animation.core.tween(450)) } }
+            val rm = app.syncro.App.engine.ext.d.reducedMotion
+            LaunchedEffect(tapN) { if (tapN > 0) { fade.snapTo(1f); fade.animateTo(0f, androidx.compose.animation.core.tween(if (rm) 0 else 450)) } }
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 if (fade.value > 0f) drawCircle(s.accent.copy(alpha = 0.5f * fade.value), 18.dp.toPx() + 14.dp.toPx() * (1 - fade.value), tap)
             }

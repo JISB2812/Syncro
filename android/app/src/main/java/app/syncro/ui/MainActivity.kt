@@ -196,8 +196,10 @@ fun AppShell(start: String) {
                 }
             },
         ) { pad ->
+            val rm = st.x.reducedMotion // Animación #3 del plan 360: apaga las transiciones propias de Syncro
             androidx.compose.animation.AnimatedContent(route, Modifier.padding(pad).fillMaxSize(), label = "ruta", transitionSpec = {
-                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                if (rm) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(0)).togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(0)))
+                else (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
                     androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { it / 24 })
                     .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)))
             }) { route ->
