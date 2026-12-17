@@ -255,7 +255,7 @@ func (e *Engine) rlList(withDeleted bool) []RLItem {
 
 func (e *Engine) rlSave() {
 	b, _ := json.Marshal(e.rlList(true))
-	os.WriteFile(filepath.Join(e.dir, "readlater.json"), b, 0600)
+	writeAtomic(filepath.Join(e.dir, "readlater.json"), b, 0600)
 }
 
 // rlMerge incorpora elementos (gana el más reciente). Devuelve si hubo cambios.

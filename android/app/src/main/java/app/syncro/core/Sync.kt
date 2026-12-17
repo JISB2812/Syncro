@@ -50,7 +50,7 @@ class FolderSync(val dir: File) {
     private fun stateFile() = File(dir, "$META/estado.json")
     fun tmpDir() = File(dir, "$META/tmp").apply { mkdirs() }
     private fun save() = runCatching {
-        stateFile().writeText(JSONObject().put("known", JSONArray(known.sorted())).put("tomb", JSONObject(tomb as Map<*, *>)).toString())
+        stateFile().writeTextAtomic(JSONObject().put("known", JSONArray(known.sorted())).put("tomb", JSONObject(tomb as Map<*, *>)).toString())
     }
 
     private fun note(k: String, n: String) { log.add(0, Triple(k, n, System.currentTimeMillis() / 1000)); while (log.size > 30) log.removeAt(log.lastIndex) }
@@ -134,5 +134,5 @@ class FolderSync(val dir: File) {
 /** Ajustes de la carpeta sincronizada en Android (sync.json). */
 object SyncPrefs {
     fun load(dir: File): Pair<Boolean, String> = runCatching { JSONObject(File(dir, "sync.json").readText()).let { it.optBoolean("on") to it.optString("dir") } }.getOrDefault(false to "")
-    fun save(dir: File, on: Boolean, path: String) { runCatching { File(dir, "sync.json").writeText(JSONObject().put("on", on).put("dir", path).toString()) } }
+    fun save(dir: File, on: Boolean, path: String) { runCatching { File(dir, "sync.json").writeTextAtomic(JSONObject().put("on", on).put("dir", path).toString()) } }
 }

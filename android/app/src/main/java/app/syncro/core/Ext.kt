@@ -65,7 +65,7 @@ class Ext(private val file: File) {
 
     private fun save() = runCatching {
         val x = d
-        file.writeText(json("routines" to JSONArray(x.routines.map { it.toJson() }), "triggers" to JSONArray(x.triggers.map { it.toJson() }),
+        file.writeTextAtomic(json("routines" to JSONArray(x.routines.map { it.toJson() }), "triggers" to JSONArray(x.triggers.map { it.toJson() }),
             "buttons" to JSONArray(x.buttons.map { it.toJson() }), "favs" to JSONArray(x.favs), "rl" to JSONArray(x.readLater.map { it.toJson() }),
             "devStyle" to JSONObject(x.devStyle), "muted" to JSONArray(x.mutedApps), "quietFrom" to x.quietFrom, "quietTo" to x.quietTo, "lang" to x.lang,
             "fontScale" to x.fontScale.toDouble(), "contrast" to x.contrast, "speak" to x.speak, "confirm" to x.confirmSensitive, "browse" to x.allowBrowse,
@@ -108,3 +108,17 @@ class Ext(private val file: File) {
 
 /** "1 archivo" / "3 archivos": evita el "1 archivos" pegado que quedaba al concatenar el conteo a secas. */
 fun plural(n: Int, s: String, p: String = s + "s") = "$n ${if (n == 1) s else p}"
+
+/**
+ * Escritura atómica (Base de Datos #1 del plan de 360): escribe a un archivo temporal y lo renombra encima.
+ * Si el proceso muere a mitad del guardado —algo real en este caso, porque el ahorro de batería del
+ * fabricante (OneKeyClean/GameClean) mata Syncro sin aviso— el archivo original queda intacto en vez de
+ * truncarse a medias. Es la diferencia entre "perdí un cambio" y "perdí todos mis vínculos porque peers.json
+ * quedó corrupto". En el almacenamiento interno de Android (ext4/f2fs) el renombrado sobre un archivo
+ * existente es atómico; para sistemas de archivos raros que no lo permitan, cae al guardado directo de antes.
+ */
+fun File.writeTextAtomic(text: String) {
+    val tmp = File(parentFile, "$name.tmp")
+    runCatching { tmp.writeText(text) }.onFailure { runCatching { tmp.delete() }; writeText(text); return }
+    if (!tmp.renameTo(this)) { writeText(text); runCatching { tmp.delete() } }
+}

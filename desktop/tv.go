@@ -54,7 +54,7 @@ func (e *Engine) tvLoad() {
 
 func (e *Engine) tvSave() { // llamar con t.mu tomado
 	b, _ := json.Marshal(e.tvm.devs)
-	os.WriteFile(e.tvPath("tvs.json"), b, 0600)
+	writeAtomic(e.tvPath("tvs.json"), b, 0600)
 }
 
 func (e *Engine) tvCert() (tls.Certificate, error) {

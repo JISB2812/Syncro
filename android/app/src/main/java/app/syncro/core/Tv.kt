@@ -53,7 +53,7 @@ object Tv {
 
     private fun save() {
         val a = JSONArray(); devs.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("host", it.host).put("paired", it.paired).put("mac", it.mac).put("svc", it.svc)) }
-        runCatching { File(dir!!, "tvs.json").writeText(a.toString()) }
+        runCatching { File(dir!!, "tvs.json").writeTextAtomic(a.toString()) }
     }
 
     @Synchronized private fun publish() {

@@ -64,7 +64,7 @@ func (e *Engine) logAct(peer, kind, detail string) {
 	}
 	b, _ := json.Marshal(e.act.list)
 	e.act.mu.Unlock()
-	os.WriteFile(filepath.Join(e.dir, "activity.json"), b, 0600)
+	writeAtomic(filepath.Join(e.dir, "activity.json"), b, 0600)
 	e.ui.PushThrottled()
 }
 

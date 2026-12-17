@@ -1039,7 +1039,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
 
     fun updateSettings(f: Settings.() -> Unit) {
         settings.f()
-        File(dir, "settings.json").writeText(settings.toJson().toString())
+        File(dir, "settings.json").writeTextAtomic(settings.toJson().toString())
         broadcast(hello())
         publish()
     }
@@ -1055,7 +1055,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     fun consumeToast() { _state.update { it.copy(toast = null) } }
 
     private fun savePeers() {
-        runCatching { File(dir, "peers.json").writeText(JSONArray(peers.values.map { it.toJson() }).toString()) }
+        runCatching { File(dir, "peers.json").writeTextAtomic(JSONArray(peers.values.map { it.toJson() }).toString()) }
     }
 
     fun connectedIds(): List<String> = sessions.keys.toList()
@@ -1095,7 +1095,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     /** Botón de pánico: corta el control remoto y lo desactiva. */
     fun panic() {
         settings.allowControl = false
-        File(dir, "settings.json").writeText(settings.toJson().toString())
+        File(dir, "settings.json").writeTextAtomic(settings.toJson().toString())
         stopSharing(); plat.kvmLeave()
         sessions.values.forEach { s -> async { s.c.send(json("t" to "scr_denied")); s.c.send(json("t" to "scr_stop")) } }
         logAct("", "panic", "Control remoto desactivado con el botón de pánico")

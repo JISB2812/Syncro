@@ -89,7 +89,7 @@ func (f *folderSync) save() {
 	}
 	sort.Strings(ks)
 	b, _ := json.Marshal(Msg{"known": ks, "tomb": f.tomb})
-	os.WriteFile(f.statePath(), b, 0644)
+	writeAtomic(f.statePath(), b, 0644)
 }
 
 func syncHidden(rel string) bool {

@@ -187,14 +187,14 @@ func (e *Engine) savePeers() {
 	}
 	e.mu.Unlock()
 	b, _ := json.MarshalIndent(ps, "", " ")
-	os.WriteFile(filepath.Join(e.dir, "peers.json"), b, 0600)
+	writeAtomic(filepath.Join(e.dir, "peers.json"), b, 0600)
 }
 
 func (e *Engine) saveSettings() {
 	e.mu.Lock()
 	b, _ := json.MarshalIndent(e.set, "", " ")
 	e.mu.Unlock()
-	os.WriteFile(filepath.Join(e.dir, "settings.json"), b, 0600)
+	writeAtomic(filepath.Join(e.dir, "settings.json"), b, 0600)
 }
 
 func localAddrs() []string {
@@ -934,6 +934,21 @@ func (e *Engine) addHist(list *[]Msg, m Msg, max int) {
 	}
 	e.mu.Unlock()
 	e.ui.Push()
+}
+
+// writeAtomic escribe en un temporal del mismo directorio y lo renombra encima. Si el proceso muere a mitad
+// del guardado, el archivo original queda intacto en vez de truncarse (Base de Datos #1 del plan de 360).
+// En Windows os.Rename usa MoveFileEx con MOVEFILE_REPLACE_EXISTING, así que el reemplazo es atómico.
+func writeAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, perm); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
+		return os.WriteFile(path, data, perm) // respaldo: comportamiento previo si el FS no renombra sobre existente
+	}
+	return nil
 }
 
 func (e *Engine) onOpen(s *Session, m Msg) {

@@ -2,6 +2,19 @@
 
 Formato: `vX.Y.Z` · es/en. Fuente: commits + `claude/syncro-plan-mejoras-v4.md`.
 
+## v2.32.0
+
+**es** — Estabilización: escrituras atómicas de todos los archivos de estado (vínculos, ajustes, TVs,
+sincronización, lista de recibidos) en Android y Windows. Si el proceso se muere a mitad de un guardado —algo
+real acá, porque el ahorro de batería del fabricante mata Syncro sin aviso— el archivo queda intacto en vez de
+corromperse: la diferencia entre "perdí un cambio" y "perdí todos mis vínculos". Nota: esta versión está
+firmada con la misma clave que v2.31.0.
+
+**en** — Stabilization: atomic writes for every state file (pairings, settings, TVs, folder sync, received
+list) on both Android and Windows. If the process is killed mid-save — real here, since the manufacturer's
+battery saver kills Syncro without warning — the file stays intact instead of corrupting: the difference
+between "lost one change" and "lost all my pairings". Note: signed with the same key as v2.31.0.
+
 ## v2.31.0
 
 **es** — 2 de los 4 críticos de la auditoría externa, resueltos: error de disco ignorado al recibir

@@ -66,7 +66,7 @@ func (e *Engine) savePhotos() {
 	e.photos = keep
 	b, _ := json.Marshal(e.photos)
 	e.mu.Unlock()
-	os.WriteFile(filepath.Join(e.dir, "photos.json"), b, 0600)
+	writeAtomic(filepath.Join(e.dir, "photos.json"), b, 0600)
 }
 
 func (e *Engine) loadPhotos() {
