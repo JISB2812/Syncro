@@ -11,8 +11,8 @@ android {
         applicationId = "app.syncro"
         minSdk = 30
         targetSdk = 35
-        versionCode = 51
-        versionName = "2.33.0"
+        versionCode = 52
+        versionName = "2.33.1"
     }
     signingConfigs {
         create("release") {
@@ -20,6 +20,12 @@ android {
             storePassword = "syncro-personal"
             keyAlias = "syncro"
             keyPassword = "syncro-personal"
+            // Con minSdk 30, AGP desactiva v1 (JAR) por defecto y firma solo con v2. MIUI/HyperOS a veces
+            // rechaza con "No se instaló la app" genérico los APK sin firma v1 al instalar desde el
+            // explorador. Forzamos los tres esquemas: mismo certificado, solo agrega compatibilidad.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     buildTypes {

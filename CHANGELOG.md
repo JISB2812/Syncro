@@ -2,6 +2,18 @@
 
 Formato: `vX.Y.Z` · es/en. Fuente: commits + `claude/syncro-plan-mejoras-v4.md`.
 
+## v2.33.1
+
+**es** — Solo firma, sin cambios de código: el APK v2.33.0 salía firmado solo con v2 (AGP desactiva v1 con
+minSdk 30), y MIUI/HyperOS rechazaba la instalación desde el explorador con "No se instaló la app". Ahora el
+release se re-firma con v1+v2+v3 (mismo certificado `ffce48...08`) vía `android/firmar-release.sh`, así
+instala sin problemas. Instala encima de v2.31.0+ sin perder datos.
+
+**en** — Signing only, no code changes: the v2.33.0 APK shipped with v2-only signing (AGP disables v1 at
+minSdk 30), and MIUI/HyperOS rejected the file-manager install with "App not installed". The release is now
+re-signed v1+v2+v3 (same cert `ffce48...08`) via `android/firmar-release.sh`. Installs over v2.31.0+ without
+data loss.
+
 ## v2.33.0
 
 **es** — Estabilización de código, sin cambios de funciones: 0 warnings de compilación en Android (se
