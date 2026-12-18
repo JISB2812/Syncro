@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -206,12 +207,12 @@ fun PresenterScreen() {
             Column(mod.height(120.dp).clip(s.shape).background(s.surface).border(1.dp, s.line, s.shape).clickable(onClick = f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(ic, l, tint = s.accent, modifier = Modifier.size(40.dp)); Text(l, style = MaterialTheme.typography.labelLarge) } }
         if (!media) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Anterior", Icons.Outlined.ArrowBack, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Left") }; Big("Siguiente", Icons.Outlined.ArrowForward, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Right") } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Anterior", Icons.AutoMirrored.Outlined.ArrowBack, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Left") }; Big("Siguiente", Icons.AutoMirrored.Outlined.ArrowForward, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Right") } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Iniciar (F5)", Icons.Outlined.PlayArrow, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "F5") }; Big("Salir (Esc)", Icons.Outlined.Close, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Escape") } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Pantalla negra", Icons.Outlined.DarkMode, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "b") }; Big("Pantalla blanca", Icons.Outlined.LightMode, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "w") } }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Anterior", Icons.Outlined.SkipPrevious, Modifier.weight(1f)) { e.sendCmd(d.id, "prev") }; Big("Play / pausa", Icons.Outlined.PlayCircle, Modifier.weight(1f)) { e.sendCmd(d.id, "play") }; Big("Siguiente", Icons.Outlined.SkipNext, Modifier.weight(1f)) { e.sendCmd(d.id, "next") } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Vol −", Icons.Outlined.VolumeDown, Modifier.weight(1f)) { e.sendCmd(d.id, "vol_down") }; Big("Silencio", Icons.Outlined.VolumeOff, Modifier.weight(1f)) { e.sendCmd(d.id, "mute") }; Big("Vol +", Icons.Outlined.VolumeUp, Modifier.weight(1f)) { e.sendCmd(d.id, "vol_up") } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("Vol −", Icons.AutoMirrored.Outlined.VolumeDown, Modifier.weight(1f)) { e.sendCmd(d.id, "vol_down") }; Big("Silencio", Icons.AutoMirrored.Outlined.VolumeOff, Modifier.weight(1f)) { e.sendCmd(d.id, "mute") }; Big("Vol +", Icons.AutoMirrored.Outlined.VolumeUp, Modifier.weight(1f)) { e.sendCmd(d.id, "vol_up") } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Big("−10 s", Icons.Outlined.Replay10, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Left") }; Big("Pantalla completa", Icons.Outlined.Fullscreen, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "f") }; Big("+10 s", Icons.Outlined.Forward10, Modifier.weight(1f)) { e.sendCmd(d.id, "keys", "Right") } }
         }
     }

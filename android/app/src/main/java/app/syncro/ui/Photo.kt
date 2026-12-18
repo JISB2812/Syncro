@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -394,7 +395,7 @@ fun PhotoScreen() {
                         Spacer(Modifier.height(6.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             targets.forEach { d ->
-                                SBtn(d.name, small = true, icon = Icons.Outlined.Send) {
+                                SBtn(d.name, small = true, icon = Icons.AutoMirrored.Outlined.Send) {
                                     e.sendFileAsync(d.id, name, jpg.size.toLong(), false, "Fotos/$name", quiet = true) { java.io.ByteArrayInputStream(jpg) }
                                     msg = "Enviando a ${d.name}…"
                                 }

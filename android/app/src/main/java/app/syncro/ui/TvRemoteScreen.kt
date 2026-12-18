@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,7 +72,7 @@ fun TvRemoteScreen(id0: String, go: (String) -> Unit) {
         val ctxp = androidx.compose.ui.platform.LocalContext.current
         if (app.syncro.svc.TvShortcut.canPin(ctxp)) SCard(pad = 10) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AddToHomeScreen, null, tint = s.accent); Spacer(Modifier.width(10.dp))
+                Icon(Icons.AutoMirrored.Outlined.AddToHomeScreen, null, tint = s.accent); Spacer(Modifier.width(10.dp))
                 Text("Pon este control en el Inicio del teléfono: un toque y entras directo a la TV.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.width(8.dp))
                 SBtn("Fijar", small = true) { if (!app.syncro.svc.TvShortcut.pin(ctxp)) App.engine.toast("Tu launcher no admite accesos directos fijados") }
@@ -110,7 +111,7 @@ fun TvRemoteScreen(id0: String, go: (String) -> Unit) {
         // ---- fila superior ----
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RKey("Encender", Icons.Outlined.PowerSettingsNew, Modifier.weight(1f), tint = Color(0xFFEF4444)) { tap("power") }
-            RKey("Entrada", Icons.Outlined.Input, Modifier.weight(1f)) { tap("tv_input") }
+            RKey("Entrada", Icons.AutoMirrored.Outlined.Input, Modifier.weight(1f)) { tap("tv_input") }
             RKey("Ajustes", Icons.Outlined.Settings, Modifier.weight(1f)) { tap("settings") }
             RKey("Buscar", Icons.Outlined.Search, Modifier.weight(1f)) { tap("search") }
         }
@@ -146,7 +147,7 @@ fun TvRemoteScreen(id0: String, go: (String) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LongKey(id, "back", "Atrás", Modifier.weight(1f), Icons.Outlined.ArrowBack)
+            LongKey(id, "back", "Atrás", Modifier.weight(1f), Icons.AutoMirrored.Outlined.ArrowBack)
             LongKey(id, "home", "Inicio", Modifier.weight(1f), Icons.Outlined.Home)
             RKey("Menú", Icons.Outlined.Menu, Modifier.weight(1f)) { tap("menu") }
             RKey("Info", Icons.Outlined.Info, Modifier.weight(1f)) { tap("info") }
@@ -157,13 +158,13 @@ fun TvRemoteScreen(id0: String, go: (String) -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Volumen", style = MaterialTheme.typography.labelMedium, color = s.muted)
                 HoldKey(id, "vol_up", "＋", Modifier.fillMaxWidth())
-                RKey(if (v.st.muted) "Activar sonido" else "Silencio", Icons.Outlined.VolumeOff, Modifier.fillMaxWidth()) { tap("mute") }
+                RKey(if (v.st.muted) "Activar sonido" else "Silencio", Icons.AutoMirrored.Outlined.VolumeOff, Modifier.fillMaxWidth()) { tap("mute") }
                 HoldKey(id, "vol_down", "－", Modifier.fillMaxWidth())
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Canal", style = MaterialTheme.typography.labelMedium, color = s.muted)
                 HoldKey(id, "ch_up", "＋", Modifier.fillMaxWidth())
-                RKey("Guía", Icons.Outlined.ViewList, Modifier.fillMaxWidth()) { tap("guide") }
+                RKey("Guía", Icons.AutoMirrored.Outlined.ViewList, Modifier.fillMaxWidth()) { tap("guide") }
                 HoldKey(id, "ch_down", "－", Modifier.fillMaxWidth())
             }
         }
@@ -188,7 +189,7 @@ fun TvRemoteScreen(id0: String, go: (String) -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RKey("Anterior", null, Modifier.weight(1f), h = 46) { tap("last_channel") }
                         RKey("0", null, Modifier.weight(1f), h = 46) { tap("0") }
-                        RKey("Borrar", Icons.Outlined.Backspace, Modifier.weight(1f), h = 46) { tap("del") }
+                        RKey("Borrar", Icons.AutoMirrored.Outlined.Backspace, Modifier.weight(1f), h = 46) { tap("del") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("red" to Color(0xFFEF4444), "green" to Color(0xFF22C55E), "yellow" to Color(0xFFEAB308), "blue" to Color(0xFF3B82F6)).forEach { (k, c) ->

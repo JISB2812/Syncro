@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -294,7 +295,7 @@ fun PcActions(go: (String) -> Unit = {}, prefer: String = "") {
     fun cmd(c: String) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); e.sendCmd(pc.id, c) }
     val rows = listOf(
         listOf(Triple("lock", "Bloquear", Icons.Outlined.Lock), Triple("sleep", "Suspender", Icons.Outlined.Bedtime), Triple("monitor_off", "Pantalla", Icons.Outlined.DesktopAccessDisabled), Triple("ring", "Sonar", Icons.Outlined.NotificationsActive)),
-        listOf(Triple("vol_down", "Vol −", Icons.Outlined.VolumeDown), Triple("mute", "Silencio", Icons.Outlined.VolumeOff), Triple("vol_up", "Vol +", Icons.Outlined.VolumeUp), Triple("play", "Pausa", Icons.Outlined.PlayArrow)),
+        listOf(Triple("vol_down", "Vol −", Icons.AutoMirrored.Outlined.VolumeDown), Triple("mute", "Silencio", Icons.AutoMirrored.Outlined.VolumeOff), Triple("vol_up", "Vol +", Icons.AutoMirrored.Outlined.VolumeUp), Triple("play", "Pausa", Icons.Outlined.PlayArrow)),
     ) // Anterior/Siguiente/Reiniciar/Apagar están en «Todas las funciones del PC»
     rows.forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
@@ -339,7 +340,7 @@ fun DevicesScreen(go: (String) -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
                     if (d.online && d.canCmd) SBtn("Funciones", icon = Icons.Outlined.Widgets, small = true, primary = true) { go("ctl:${d.id}") }
-                    if (d.online && d.canScreen) SBtn("Ver pantalla", icon = Icons.Outlined.ScreenShare, small = true) { go("view:${d.id}") }
+                    if (d.online && d.canScreen) SBtn("Ver pantalla", icon = Icons.AutoMirrored.Outlined.ScreenShare, small = true) { go("view:${d.id}") }
                     if (d.online) SBtn("Enviar", icon = Icons.Outlined.Upload, small = true) { pick.launch(arrayOf("*/*")) }
                     if (d.online && d.canCmd) SBtn("Hacer sonar", icon = Icons.Outlined.NotificationsActive, small = true) { App.engine.sendCmd(d.id, "ring"); App.engine.toast("Sonando en ${d.name}") }
                     if (!d.online && d.canWake) SBtn("Encender", icon = Icons.Outlined.PowerSettingsNew, small = true, primary = true) { App.engine.wake(d.id); App.engine.toast("Señal de encendido enviada") }
@@ -387,7 +388,7 @@ fun FilesScreen() {
                 SBtn("Carpeta", Modifier.weight(1f), Icons.Outlined.Folder) { if (target != null) tree.launch(null) }
             }
             Spacer(Modifier.height(8.dp))
-            SBtn("Enviar y abrir allí", Modifier.fillMaxWidth(), Icons.Outlined.OpenInNew) { if (target != null) pickOpen.launch(arrayOf("*/*")) }
+            SBtn("Enviar y abrir allí", Modifier.fillMaxWidth(), Icons.AutoMirrored.Outlined.OpenInNew) { if (target != null) pickOpen.launch(arrayOf("*/*")) }
             Spacer(Modifier.height(8.dp))
             SBtn("Escanear documento y enviarlo", Modifier.fillMaxWidth(), Icons.Outlined.DocumentScanner) {
                 if (target == null) return@SBtn
@@ -427,7 +428,7 @@ fun ClipScreen() {
         SCard {
             SField(txt, { txt = it }, "Escribe o pega texto para enviarlo", Modifier.fillMaxWidth(), singleLine = false, minLines = 2)
             Spacer(Modifier.height(8.dp))
-            SBtn("Enviar texto", Modifier.fillMaxWidth(), Icons.Outlined.Send, primary = true) { if (txt.isNotBlank()) { e.localClip(txt); txt = "" } }
+            SBtn("Enviar texto", Modifier.fillMaxWidth(), Icons.AutoMirrored.Outlined.Send, primary = true) { if (txt.isNotBlank()) { e.localClip(txt); txt = "" } }
             Spacer(Modifier.height(8.dp))
             SBtn("Enviar lo que copié", Modifier.fillMaxWidth(), Icons.Outlined.ContentPaste) { app.syncro.svc.ClipReadActivity.launch(ctx, true) }
         }
@@ -486,7 +487,7 @@ fun ContinuityScreen() {
             DevicePicker(on, target) { target = it }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SBtn("Continuar allí", primary = true, icon = Icons.Outlined.Send) {
+                SBtn("Continuar allí", primary = true, icon = Icons.AutoMirrored.Outlined.Send) {
                     val p = pos.split(":").mapNotNull { it.trim().toLongOrNull() }.let { if (it.size >= 2) it[0] * 60 + it[1] else (it.firstOrNull() ?: 0) * 60 }
                     val u = url.trim().let { if (it.startsWith("http")) it else "https://$it" }
                     if (url.isNotBlank() && target != null) { if (e.sendOpen(target!!, u, "", p)) e.toast("Abriendo en el otro equipo") }

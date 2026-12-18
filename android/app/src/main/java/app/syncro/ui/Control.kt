@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,15 +38,15 @@ data class Act(val c: String, val label: String, val icon: ImageVector, val conf
 private val PC_POWER = listOf(
     Act("lock", "Bloquear", Icons.Outlined.Lock), Act("sleep", "Suspender", Icons.Outlined.Bedtime),
     Act("monitor_off", "Apagar pantalla", Icons.Outlined.DesktopAccessDisabled), Act("hibernate", "Hibernar", Icons.Outlined.AcUnit, true),
-    Act("logoff", "Cerrar sesión", Icons.Outlined.Logout, true), Act("restart", "Reiniciar", Icons.Outlined.RestartAlt, true),
+    Act("logoff", "Cerrar sesión", Icons.AutoMirrored.Outlined.Logout, true), Act("restart", "Reiniciar", Icons.Outlined.RestartAlt, true),
     Act("shutdown", "Apagar", Icons.Outlined.PowerSettingsNew, true, true), Act("cancel_shutdown", "Cancelar apagado", Icons.Outlined.Cancel),
 )
 private val PC_MEDIA = listOf(
-    Act("vol_down", "Vol −", Icons.Outlined.VolumeDown), Act("mute", "Silencio", Icons.Outlined.VolumeOff), Act("vol_up", "Vol +", Icons.Outlined.VolumeUp),
+    Act("vol_down", "Vol −", Icons.AutoMirrored.Outlined.VolumeDown), Act("mute", "Silencio", Icons.AutoMirrored.Outlined.VolumeOff), Act("vol_up", "Vol +", Icons.AutoMirrored.Outlined.VolumeUp),
     Act("prev", "Anterior", Icons.Outlined.SkipPrevious), Act("play", "Reproducir / pausa", Icons.Outlined.PlayCircle), Act("next", "Siguiente", Icons.Outlined.SkipNext),
 )
 private val PC_SYSTEM = listOf(
-    Act("show_desktop", "Escritorio", Icons.Outlined.DesktopWindows), Act("task_view", "Vista de tareas", Icons.Outlined.ViewQuilt),
+    Act("show_desktop", "Escritorio", Icons.Outlined.DesktopWindows), Act("task_view", "Vista de tareas", Icons.AutoMirrored.Outlined.ViewQuilt),
     Act("switch_app", "Cambiar app", Icons.Outlined.SwapHoriz), Act("close_active", "Cerrar ventana", Icons.Outlined.Close),
     Act("screenshot", "Captura al teléfono", Icons.Outlined.Screenshot), Act("snip", "Recorte", Icons.Outlined.ContentCut),
     Act("task_manager", "Admin. de tareas", Icons.Outlined.Monitor), Act("explorer", "Explorador", Icons.Outlined.Folder),
@@ -54,13 +55,13 @@ private val PC_SYSTEM = listOf(
     Act("ring", "Hacer sonar", Icons.Outlined.NotificationsActive),
 )
 private val PH_MEDIA = listOf(
-    Act("vol_down", "Vol −", Icons.Outlined.VolumeDown), Act("mute", "Silencio", Icons.Outlined.VolumeOff), Act("vol_up", "Vol +", Icons.Outlined.VolumeUp),
+    Act("vol_down", "Vol −", Icons.AutoMirrored.Outlined.VolumeDown), Act("mute", "Silencio", Icons.AutoMirrored.Outlined.VolumeOff), Act("vol_up", "Vol +", Icons.AutoMirrored.Outlined.VolumeUp),
     Act("ringer", "Vibrar / sonar", Icons.Outlined.Vibration), Act("dnd", "No molestar", Icons.Outlined.DoNotDisturbOn), Act("volume_panel", "Panel de volumen", Icons.Outlined.Tune),
 )
 private val PH_SYSTEM = listOf(
     Act("torch", "Linterna", Icons.Outlined.FlashlightOn), Act("screenshot", "Captura", Icons.Outlined.Screenshot),
     Act("notifications", "Notificaciones", Icons.Outlined.Notifications), Act("quick", "Ajustes rápidos", Icons.Outlined.ToggleOn),
-    Act("home", "Inicio", Icons.Outlined.Home), Act("back", "Atrás", Icons.Outlined.ArrowBack), Act("recents", "Recientes", Icons.Outlined.ViewCarousel),
+    Act("home", "Inicio", Icons.Outlined.Home), Act("back", "Atrás", Icons.AutoMirrored.Outlined.ArrowBack), Act("recents", "Recientes", Icons.Outlined.ViewCarousel),
     Act("split", "Pantalla dividida", Icons.Outlined.VerticalSplit), Act("wifi", "Wi‑Fi", Icons.Outlined.Wifi), Act("bluetooth", "Bluetooth", Icons.Outlined.Bluetooth),
     Act("camera", "Cámara", Icons.Outlined.PhotoCamera), Act("settings", "Ajustes", Icons.Outlined.Settings),
     Act("brightness_down", "Brillo −", Icons.Outlined.BrightnessLow), Act("brightness_up", "Brillo +", Icons.Outlined.BrightnessHigh),
@@ -91,7 +92,7 @@ fun ControlScreen(pid: String, onBack: () -> Unit, go: (String) -> Unit) {
 
     ScreenColumn(d?.name ?: "Equipo", if (d?.online == true) "Funciones y control" else "Desconectado", trailing = {
         Row {
-            if (d?.online == true && d.canScreen) SBtn("Ver pantalla", small = true, icon = Icons.Outlined.ScreenShare) { go("view:$pid") }
+            if (d?.online == true && d.canScreen) SBtn("Ver pantalla", small = true, icon = Icons.AutoMirrored.Outlined.ScreenShare) { go("view:$pid") }
             Spacer(Modifier.width(6.dp))
             IconButton(onBack) { Icon(Icons.Outlined.Close, "Cerrar", tint = s.text) }
         }

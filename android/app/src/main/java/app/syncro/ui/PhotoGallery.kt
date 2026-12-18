@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -100,7 +101,7 @@ fun PhotoViewer(p: GPhoto, onClose: () -> Unit, onDeleted: () -> Unit, onMsg: (S
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir foto").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
                     }
-                    SBtn("Abrir", Modifier.weight(1f), icon = Icons.Outlined.OpenInNew) {
+                    SBtn("Abrir", Modifier.weight(1f), icon = Icons.AutoMirrored.Outlined.OpenInNew) {
                         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(p.uri, "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                 }

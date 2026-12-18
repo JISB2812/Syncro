@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -124,7 +125,7 @@ object HomeExtras {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SBtn("Mando completo", small = true) { go("tvr:$id") }
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            if (app.syncro.svc.TvShortcut.canPin(ctx)) SBtn("Fijar en Inicio", small = true, icon = Icons.Outlined.AddToHomeScreen) {
+            if (app.syncro.svc.TvShortcut.canPin(ctx)) SBtn("Fijar en Inicio", small = true, icon = Icons.AutoMirrored.Outlined.AddToHomeScreen) {
                 if (!app.syncro.svc.TvShortcut.pin(ctx)) App.engine.toast("Tu launcher no admite accesos directos fijados")
             }
         }

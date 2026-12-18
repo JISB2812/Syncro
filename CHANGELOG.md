@@ -2,6 +2,21 @@
 
 Formato: `vX.Y.Z` · es/en. Fuente: commits + `claude/syncro-plan-mejoras-v4.md`.
 
+## v2.33.0
+
+**es** — Estabilización de código, sin cambios de funciones: 0 warnings de compilación en Android (se
+migraron todos los iconos deprecados a sus variantes AutoMirrored, se agregó la anotación opt-in que
+faltaba y se limpió una condición redundante en el portapapeles). Crítico #3 de la auditoría externa
+(permisos): se quitó `READ_CALL_LOG`, que estaba declarado en el manifiesto pero ningún código lo usaba;
+el resto de permisos se verificaron como realmente usados por sus funciones. Go sigue compilando/vetando/
+testeando limpio.
+
+**en** — Code stabilization, no feature changes: 0 Android compile warnings (all deprecated icons migrated
+to their AutoMirrored variants, missing opt-in annotation added, redundant clipboard condition cleaned up).
+External-audit Critical #3 (permissions): removed `READ_CALL_LOG`, which was declared in the manifest but
+used nowhere in code; the remaining permissions were verified as genuinely used by their features. Go still
+builds/vets/tests clean.
+
 ## v2.32.0
 
 **es** — Estabilización: escrituras atómicas de todos los archivos de estado (vínculos, ajustes, TVs,

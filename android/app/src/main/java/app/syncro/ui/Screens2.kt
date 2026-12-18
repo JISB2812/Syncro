@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -80,7 +81,7 @@ fun ExplorerScreen() {
         if (d == null) { SCard { EmptyText("Conecta un equipo con Syncro 2 para explorar sus archivos.") }; return@ScreenColumn }
         DevicePicker(devs, d.id) { if (sel != it) { sel = it; path = "" } }
         if (path.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            SBtn("", icon = Icons.Outlined.ArrowBack, small = true) { go(parent(path)) }
+            SBtn("", icon = Icons.AutoMirrored.Outlined.ArrowBack, small = true) { go(parent(path)) }
             Text(path, style = MaterialTheme.typography.bodySmall, color = s.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             SBtn("Carpeta", icon = Icons.Outlined.CreateNewFolder, small = true) { newDir = true }
         }
@@ -91,7 +92,7 @@ fun ExplorerScreen() {
         list.forEach { f ->
             val dir = f.optBoolean("d")
             Row(Modifier.fillMaxWidth().clip(s.shapeSm).background(s.surface).clickable { if (dir) go(join(path, f.getString("n"))) else act = f }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (dir) Icons.Outlined.Folder else Icons.Outlined.InsertDriveFile, null, tint = if (dir) s.accent else s.muted); Spacer(Modifier.width(10.dp))
+                Icon(if (dir) Icons.Outlined.Folder else Icons.AutoMirrored.Outlined.InsertDriveFile, null, tint = if (dir) s.accent else s.muted); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) { Text(f.getString("n"), maxLines = 1, overflow = TextOverflow.Ellipsis); if (!dir) Text(fmtBytes(f.optLong("s")), style = MaterialTheme.typography.bodySmall) }
                 if (dir) SBtn("", icon = Icons.Outlined.MoreVert, small = true) { act = f }
             }
@@ -197,7 +198,7 @@ fun HealthScreen() {
         x.optJSONArray("disks")?.let { a -> SCard { STitle(Icons.Outlined.Save, "Discos")
             for (i in 0 until a.length()) { val o = a.getJSONObject(i); val tot = o.optLong("total").coerceAtLeast(1)
                 Text("${o.optString("n")} · ${fmtBytes(o.optLong("free"))} libres de ${fmtBytes(tot)}", style = MaterialTheme.typography.bodyMedium); SBar(1f - o.optLong("free").toFloat() / tot); Spacer(Modifier.height(6.dp)) } } }
-        x.optJSONArray("procs")?.takeIf { it.length() > 0 }?.let { a -> SCard { STitle(Icons.Outlined.ListAlt, "Procesos que más memoria usan")
+        x.optJSONArray("procs")?.takeIf { it.length() > 0 }?.let { a -> SCard { STitle(Icons.AutoMirrored.Outlined.ListAlt, "Procesos que más memoria usan")
             for (i in 0 until a.length()) { val p = a.getJSONObject(i)
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Text(p.optString("n"), maxLines = 1); Text("PID ${p.optInt("pid")} · ${fmtBytes(p.optLong("mem"))}", style = MaterialTheme.typography.bodySmall) }
@@ -249,7 +250,7 @@ fun DiagScreen() {
     var test by remember { mutableStateOf<List<Check>?>(null) }
     var testing by remember { mutableStateOf(false) }
     ScreenColumn("Diagnóstico", "Por qué algo no conecta y cómo arreglarlo") {
-        SCard { STitle(Icons.Outlined.FactCheck, "Probar todo")
+        SCard { STitle(Icons.AutoMirrored.Outlined.FactCheck, "Probar todo")
             Text("Prueba descargas, compartir, linterna, estado en vivo, widgets, carpeta sincronizada, TV y cada equipo. Si algo sale en rojo, comparte el informe.", style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

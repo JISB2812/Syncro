@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,7 +43,7 @@ val DESTS = listOf(
     Dest("home", "Inicio", Icons.Outlined.Home), Dest("cmds", "Comandos", Icons.Outlined.Gamepad), Dest("devices", "Equipos", Icons.Outlined.Devices),
     Dest("files", "Archivos", Icons.Outlined.FolderOpen), Dest("clip", "Portapapeles", Icons.Outlined.ContentPaste),
     Dest("cont", "Continuidad", Icons.Outlined.Sync), Dest("notifs", "Notificaciones", Icons.Outlined.Notifications),
-    Dest("remote", "Control remoto", Icons.Outlined.ScreenShare), Dest("fs", "Explorador", Icons.Outlined.Folder),
+    Dest("remote", "Control remoto", Icons.AutoMirrored.Outlined.ScreenShare), Dest("fs", "Explorador", Icons.Outlined.Folder),
     Dest("gallery", "Galería", Icons.Outlined.Image), Dest("health", "Salud", Icons.Outlined.MonitorHeart), Dest("routines", "Rutinas", Icons.Outlined.Bolt),
     Dest("later", "Leer después", Icons.Outlined.BookmarkBorder), Dest("pad", "Mando", Icons.Outlined.Slideshow), Dest("voice", "Voz y búsqueda", Icons.Outlined.Mic),
     Dest("security", "Seguridad", Icons.Outlined.Security), Dest("activity", "Actividad", Icons.Outlined.History), Dest("diag", "Diagnóstico", Icons.Outlined.HealthAndSafety), Dest("photo", "Foto", Icons.Outlined.PhotoCamera), Dest("tv", "Televisor", Icons.Outlined.Tv), Dest("tvr", "Control TV", Icons.Outlined.SettingsRemote), Dest("sync", "Sincronizar", Icons.Outlined.FolderShared), Dest("pair", "Vincular", Icons.Outlined.QrCodeScanner),

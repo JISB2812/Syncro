@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,7 +54,7 @@ fun RemoteList(go: (String) -> Unit) {
             SCard(onClick = { go("view:${d.id}") }) {
                 DeviceRow(d)
                 Spacer(Modifier.height(8.dp))
-                SBtn("Ver y controlar", icon = Icons.Outlined.ScreenShare, primary = true) { go("view:${d.id}") }
+                SBtn("Ver y controlar", icon = Icons.AutoMirrored.Outlined.ScreenShare, primary = true) { go("view:${d.id}") }
             }
         }
         st.sharingTo?.let { pid ->

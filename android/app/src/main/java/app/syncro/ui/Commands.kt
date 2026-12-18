@@ -7,6 +7,7 @@ import app.syncro.core.Device
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,16 +28,16 @@ data class Cmd(val label: String, val icon: ImageVector, val c: String, val arg:
 /** Acciones de televisor para rutinas y botones (dev = "tv:<id>"). */
 val TV_CMDS = listOf(
     Cmd("Encender (por red)", Icons.Outlined.PowerSettingsNew, "wake"), Cmd("Encender / apagar", Icons.Outlined.PowerSettingsNew, "power"),
-    Cmd("Apagar (reposo)", Icons.Outlined.Bedtime, "sleep"), Cmd("Inicio", Icons.Outlined.Home, "home"), Cmd("Atrás", Icons.Outlined.ArrowBack, "back"),
-    Cmd("Subir volumen", Icons.Outlined.VolumeUp, "vol_up"), Cmd("Bajar volumen", Icons.Outlined.VolumeDown, "vol_down"), Cmd("Silencio", Icons.Outlined.VolumeOff, "mute"),
+    Cmd("Apagar (reposo)", Icons.Outlined.Bedtime, "sleep"), Cmd("Inicio", Icons.Outlined.Home, "home"), Cmd("Atrás", Icons.AutoMirrored.Outlined.ArrowBack, "back"),
+    Cmd("Subir volumen", Icons.AutoMirrored.Outlined.VolumeUp, "vol_up"), Cmd("Bajar volumen", Icons.AutoMirrored.Outlined.VolumeDown, "vol_down"), Cmd("Silencio", Icons.AutoMirrored.Outlined.VolumeOff, "mute"),
     Cmd("Reproducir / pausa", Icons.Outlined.PlayArrow, "play_pause"), Cmd("Canal +", Icons.Outlined.KeyboardArrowUp, "ch_up"), Cmd("Canal −", Icons.Outlined.KeyboardArrowDown, "ch_down"),
-    Cmd("HDMI 1", Icons.Outlined.Input, "hdmi1"), Cmd("HDMI 2", Icons.Outlined.Input, "hdmi2"), Cmd("HDMI 3", Icons.Outlined.Input, "hdmi3"),
+    Cmd("HDMI 1", Icons.AutoMirrored.Outlined.Input, "hdmi1"), Cmd("HDMI 2", Icons.AutoMirrored.Outlined.Input, "hdmi2"), Cmd("HDMI 3", Icons.AutoMirrored.Outlined.Input, "hdmi3"),
     Cmd("Abrir YouTube", Icons.Outlined.OndemandVideo, "launch", "https://www.youtube.com"), Cmd("Abrir Netflix", Icons.Outlined.OndemandVideo, "launch", "https://www.netflix.com/title"),
     Cmd("Abrir app por enlace", Icons.Outlined.OpenInBrowser, "launch"), Cmd("Escribir texto", Icons.Outlined.Keyboard, "text"),
-    Cmd("Entrada", Icons.Outlined.Input, "tv_input"), Cmd("HDMI 4", Icons.Outlined.Input, "hdmi4"), Cmd("Ajustes de la TV", Icons.Outlined.Settings, "settings"),
-    Cmd("Subtítulos", Icons.Outlined.ClosedCaption, "captions"), Cmd("Idioma de audio", Icons.Outlined.RecordVoiceOver, "audio_track"), Cmd("Guía", Icons.Outlined.ViewList, "guide"),
+    Cmd("Entrada", Icons.AutoMirrored.Outlined.Input, "tv_input"), Cmd("HDMI 4", Icons.AutoMirrored.Outlined.Input, "hdmi4"), Cmd("Ajustes de la TV", Icons.Outlined.Settings, "settings"),
+    Cmd("Subtítulos", Icons.Outlined.ClosedCaption, "captions"), Cmd("Idioma de audio", Icons.Outlined.RecordVoiceOver, "audio_track"), Cmd("Guía", Icons.AutoMirrored.Outlined.ViewList, "guide"),
     Cmd("TV en vivo", Icons.Outlined.LiveTv, "live_tv"), Cmd("Arriba", Icons.Outlined.KeyboardArrowUp, "up"), Cmd("Abajo", Icons.Outlined.KeyboardArrowDown, "down"),
-    Cmd("Izquierda", Icons.Outlined.KeyboardArrowLeft, "left"), Cmd("Derecha", Icons.Outlined.KeyboardArrowRight, "right"), Cmd("OK", Icons.Outlined.RadioButtonChecked, "ok"),
+    Cmd("Izquierda", Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "left"), Cmd("Derecha", Icons.AutoMirrored.Outlined.KeyboardArrowRight, "right"), Cmd("OK", Icons.Outlined.RadioButtonChecked, "ok"),
     Cmd("Abrir Disney+", Icons.Outlined.OndemandVideo, "launch", "https://www.disneyplus.com"), Cmd("Abrir Prime Video", Icons.Outlined.OndemandVideo, "launch", "https://app.primevideo.com"),
     Cmd("Abrir Spotify", Icons.Outlined.MusicNote, "launch", "spotify://"),
     // v2.18: más atajos (ya soportados por el protocolo, solo faltaba el botón)
@@ -44,7 +45,7 @@ val TV_CMDS = listOf(
     Cmd("3", Icons.Outlined.Circle, "3"), Cmd("4", Icons.Outlined.Circle, "4"), Cmd("5", Icons.Outlined.Circle, "5"),
     Cmd("6", Icons.Outlined.Circle, "6"), Cmd("7", Icons.Outlined.Circle, "7"), Cmd("8", Icons.Outlined.Circle, "8"), Cmd("9", Icons.Outlined.Circle, "9"),
     Cmd("Menú", Icons.Outlined.Menu, "menu"), Cmd("Buscar", Icons.Outlined.Search, "search"), Cmd("Info", Icons.Outlined.Info, "info"),
-    Cmd("Borrar", Icons.Outlined.Backspace, "del"), Cmd("Detener", Icons.Outlined.Stop, "stop"), Cmd("Retroceder rápido", Icons.Outlined.FastRewind, "rewind"), Cmd("Avanzar rápido", Icons.Outlined.FastForward, "ffwd"),
+    Cmd("Borrar", Icons.AutoMirrored.Outlined.Backspace, "del"), Cmd("Detener", Icons.Outlined.Stop, "stop"), Cmd("Retroceder rápido", Icons.Outlined.FastRewind, "rewind"), Cmd("Avanzar rápido", Icons.Outlined.FastForward, "ffwd"),
     Cmd("Grabar", Icons.Outlined.FiberManualRecord, "record"), Cmd("DVR", Icons.Outlined.VideoLibrary, "dvr"), Cmd("Último canal", Icons.Outlined.History, "last_channel"), Cmd("Marcador", Icons.Outlined.Bookmark, "bookmark"),
     Cmd("Botón rojo", Icons.Outlined.Circle, "red"), Cmd("Botón verde", Icons.Outlined.Circle, "green"), Cmd("Botón amarillo", Icons.Outlined.Circle, "yellow"), Cmd("Botón azul", Icons.Outlined.Circle, "blue"),
     Cmd("Abrir HBO Max", Icons.Outlined.OndemandVideo, "launch", "https://play.max.com"), Cmd("Abrir Star+", Icons.Outlined.OndemandVideo, "launch", "https://www.starplus.com"),
@@ -57,24 +58,24 @@ val PC_CMDS = listOf(
     Cmd("Bloquear", Icons.Outlined.Lock, "lock"), Cmd("Suspender", Icons.Outlined.Bedtime, "sleep"),
     Cmd("Apagar pantalla", Icons.Outlined.DesktopAccessDisabled, "monitor_off"), Cmd("Reiniciar", Icons.Outlined.RestartAlt, "restart", confirm = true),
     Cmd("Apagar", Icons.Outlined.PowerSettingsNew, "shutdown", confirm = true, danger = true), Cmd("Cancelar apagado", Icons.Outlined.Cancel, "cancel_shutdown"),
-    Cmd("Vol −", Icons.Outlined.VolumeDown, "vol_down"), Cmd("Silencio", Icons.Outlined.VolumeOff, "mute"), Cmd("Vol +", Icons.Outlined.VolumeUp, "vol_up"),
+    Cmd("Vol −", Icons.AutoMirrored.Outlined.VolumeDown, "vol_down"), Cmd("Silencio", Icons.AutoMirrored.Outlined.VolumeOff, "mute"), Cmd("Vol +", Icons.AutoMirrored.Outlined.VolumeUp, "vol_up"),
     Cmd("Anterior", Icons.Outlined.SkipPrevious, "prev"), Cmd("Play / pausa", Icons.Outlined.PlayCircle, "play"), Cmd("Siguiente", Icons.Outlined.SkipNext, "next"),
     Cmd("Escritorio", Icons.Outlined.DesktopWindows, "show_desktop"), Cmd("Cambiar app", Icons.Outlined.SwapHoriz, "switch_app"), Cmd("Cerrar ventana", Icons.Outlined.Close, "close_active"),
-    Cmd("Vista de tareas", Icons.Outlined.ViewQuilt, "task_view"), Cmd("Captura al móvil", Icons.Outlined.Screenshot, "screenshot"), Cmd("Recorte", Icons.Outlined.ContentCut, "snip"),
-    Cmd("Copiar", Icons.Outlined.ContentCopy, "keys", "Control+c"), Cmd("Pegar", Icons.Outlined.ContentPaste, "keys", "Control+v"), Cmd("Deshacer", Icons.Outlined.Undo, "keys", "Control+z"),
+    Cmd("Vista de tareas", Icons.AutoMirrored.Outlined.ViewQuilt, "task_view"), Cmd("Captura al móvil", Icons.Outlined.Screenshot, "screenshot"), Cmd("Recorte", Icons.Outlined.ContentCut, "snip"),
+    Cmd("Copiar", Icons.Outlined.ContentCopy, "keys", "Control+c"), Cmd("Pegar", Icons.Outlined.ContentPaste, "keys", "Control+v"), Cmd("Deshacer", Icons.AutoMirrored.Outlined.Undo, "keys", "Control+z"),
     Cmd("Pantalla completa", Icons.Outlined.Fullscreen, "keys", "F11"), Cmd("Admin. tareas", Icons.Outlined.Monitor, "task_manager"), Cmd("Explorador", Icons.Outlined.Folder, "explorer"),
     Cmd("Spotify", Icons.Outlined.MusicNote, "open_app_name", "Spotify"), Cmd("Chrome", Icons.Outlined.Public, "open_app_name", "Chrome"), Cmd("Configuración", Icons.Outlined.Settings, "settings"),
     Cmd("Brillo −", Icons.Outlined.BrightnessLow, "brightness_down"), Cmd("Brillo +", Icons.Outlined.BrightnessHigh, "brightness_up"), Cmd("Hacer sonar", Icons.Outlined.NotificationsActive, "ring"),
     // v2.11: más funciones
-    Cmd("Dejar de sonar", Icons.Outlined.NotificationsOff, "ring_stop"), Cmd("Hibernar", Icons.Outlined.ModeNight, "hibernate", confirm = true), Cmd("Cerrar sesión", Icons.Outlined.Logout, "logoff", confirm = true, danger = true),
+    Cmd("Dejar de sonar", Icons.Outlined.NotificationsOff, "ring_stop"), Cmd("Hibernar", Icons.Outlined.ModeNight, "hibernate", confirm = true), Cmd("Cerrar sesión", Icons.AutoMirrored.Outlined.Logout, "logoff", confirm = true, danger = true),
     Cmd("Minimizar todo", Icons.Outlined.Minimize, "keys", "Meta+m"), Cmd("Buscar en Windows", Icons.Outlined.Search, "keys", "Meta+s"), Cmd("Ejecutar…", Icons.Outlined.Terminal, "keys", "Meta+r"),
     Cmd("Proyectar pantalla", Icons.Outlined.CastConnected, "keys", "Meta+p"), Cmd("Ajustes rápidos", Icons.Outlined.ToggleOn, "keys", "Meta+a"), Cmd("Notificaciones", Icons.Outlined.Notifications, "keys", "Meta+n"),
     Cmd("Lupa +", Icons.Outlined.ZoomIn, "keys", "Meta+Plus"), Cmd("Lupa −", Icons.Outlined.ZoomOut, "keys", "Meta+Minus"), Cmd("Cerrar lupa", Icons.Outlined.SearchOff, "keys", "Meta+Escape"),
     Cmd("Grabar pantalla", Icons.Outlined.FiberManualRecord, "keys", "Meta+Alt+r"), Cmd("Barra de juegos", Icons.Outlined.SportsEsports, "keys", "Meta+g"), Cmd("Captura en el PC", Icons.Outlined.Screenshot, "keys", "Meta+PrintScreen"),
     Cmd("Nueva pestaña", Icons.Outlined.Tab, "keys", "Control+t"), Cmd("Cerrar pestaña", Icons.Outlined.TabUnselected, "keys", "Control+w"), Cmd("Reabrir pestaña", Icons.Outlined.Restore, "keys", "Control+Shift+t"),
-    Cmd("Recargar", Icons.Outlined.Refresh, "keys", "F5"), Cmd("Página atrás", Icons.Outlined.ArrowBack, "keys", "Alt+ArrowLeft"), Cmd("Página adelante", Icons.Outlined.ArrowForward, "keys", "Alt+ArrowRight"),
+    Cmd("Recargar", Icons.Outlined.Refresh, "keys", "F5"), Cmd("Página atrás", Icons.AutoMirrored.Outlined.ArrowBack, "keys", "Alt+ArrowLeft"), Cmd("Página adelante", Icons.AutoMirrored.Outlined.ArrowForward, "keys", "Alt+ArrowRight"),
     Cmd("Zoom +", Icons.Outlined.Add, "keys", "Control+Plus"), Cmd("Zoom −", Icons.Outlined.Remove, "keys", "Control+Minus"), Cmd("Buscar en página", Icons.Outlined.FindInPage, "keys", "Control+f"),
-    Cmd("Guardar", Icons.Outlined.Save, "keys", "Control+s"), Cmd("Seleccionar todo", Icons.Outlined.SelectAll, "keys", "Control+a"), Cmd("Rehacer", Icons.Outlined.Redo, "keys", "Control+y"),
+    Cmd("Guardar", Icons.Outlined.Save, "keys", "Control+s"), Cmd("Seleccionar todo", Icons.Outlined.SelectAll, "keys", "Control+a"), Cmd("Rehacer", Icons.AutoMirrored.Outlined.Redo, "keys", "Control+y"),
     Cmd("Vaciar papelera", Icons.Outlined.DeleteSweep, "empty_bin", confirm = true, danger = true), Cmd("Calculadora", Icons.Outlined.Calculate, "open_app_name", "Calculadora"), Cmd("Bloc de notas", Icons.Outlined.EditNote, "open_app_name", "Bloc de notas"),
     Cmd("Ajustes Wi‑Fi", Icons.Outlined.Wifi, "ms_settings", "network-wifi"), Cmd("Ajustes Bluetooth", Icons.Outlined.Bluetooth, "ms_settings", "bluetooth"), Cmd("Luz nocturna", Icons.Outlined.NightsStay, "ms_settings", "nightlight"),
     Cmd("Pantalla", Icons.Outlined.DisplaySettings, "ms_settings", "display"), Cmd("Sonido", Icons.Outlined.SettingsVoice, "ms_settings", "sound"), Cmd("Windows Update", Icons.Outlined.SystemUpdate, "ms_settings", "windowsupdate"),
@@ -84,16 +85,16 @@ val PC_CMDS = listOf(
 val PHONE_CMDS = listOf(
     Cmd("Bloquear", Icons.Outlined.Lock, "lock"), Cmd("Menú apagado", Icons.Outlined.PowerSettingsNew, "power"), Cmd("Hacer sonar", Icons.Outlined.NotificationsActive, "ring"),
     Cmd("Dejar de sonar", Icons.Outlined.NotificationsOff, "ring_stop"), Cmd("Linterna", Icons.Outlined.FlashlightOn, "torch"), Cmd("Captura", Icons.Outlined.Screenshot, "screenshot"),
-    Cmd("Vol −", Icons.Outlined.VolumeDown, "vol_down"), Cmd("Silencio", Icons.Outlined.VolumeOff, "mute"), Cmd("Vol +", Icons.Outlined.VolumeUp, "vol_up"),
+    Cmd("Vol −", Icons.AutoMirrored.Outlined.VolumeDown, "vol_down"), Cmd("Silencio", Icons.AutoMirrored.Outlined.VolumeOff, "mute"), Cmd("Vol +", Icons.AutoMirrored.Outlined.VolumeUp, "vol_up"),
     Cmd("Anterior", Icons.Outlined.SkipPrevious, "prev"), Cmd("Play / pausa", Icons.Outlined.PlayCircle, "play"), Cmd("Siguiente", Icons.Outlined.SkipNext, "next"),
     Cmd("Vibrar / sonar", Icons.Outlined.Vibration, "ringer"), Cmd("No molestar", Icons.Outlined.DoNotDisturbOn, "dnd"), Cmd("Panel volumen", Icons.Outlined.Tune, "volume_panel"),
-    Cmd("Inicio", Icons.Outlined.Home, "home"), Cmd("Atrás", Icons.Outlined.ArrowBack, "back"), Cmd("Recientes", Icons.Outlined.ViewCarousel, "recents"),
+    Cmd("Inicio", Icons.Outlined.Home, "home"), Cmd("Atrás", Icons.AutoMirrored.Outlined.ArrowBack, "back"), Cmd("Recientes", Icons.Outlined.ViewCarousel, "recents"),
     Cmd("Notificaciones", Icons.Outlined.Notifications, "notifications"), Cmd("Ajustes rápidos", Icons.Outlined.ToggleOn, "quick"), Cmd("Pantalla dividida", Icons.Outlined.VerticalSplit, "split"),
     Cmd("Wi‑Fi", Icons.Outlined.Wifi, "wifi"), Cmd("Bluetooth", Icons.Outlined.Bluetooth, "bluetooth"), Cmd("Cámara", Icons.Outlined.PhotoCamera, "camera"),
-    Cmd("Spotify", Icons.Outlined.MusicNote, "open_app_name", "Spotify"), Cmd("YouTube", Icons.Outlined.SmartDisplay, "open_app_name", "YouTube"), Cmd("WhatsApp", Icons.Outlined.Chat, "open_app_name", "WhatsApp"),
+    Cmd("Spotify", Icons.Outlined.MusicNote, "open_app_name", "Spotify"), Cmd("YouTube", Icons.Outlined.SmartDisplay, "open_app_name", "YouTube"), Cmd("WhatsApp", Icons.AutoMirrored.Outlined.Chat, "open_app_name", "WhatsApp"),
     Cmd("Brillo −", Icons.Outlined.BrightnessLow, "brightness_down"), Cmd("Brillo +", Icons.Outlined.BrightnessHigh, "brightness_up"), Cmd("Ajustes", Icons.Outlined.Settings, "settings"),
     // v2.11: más funciones
-    Cmd("Encender pantalla", Icons.Outlined.LightMode, "wake_screen"), Cmd("Vibrar", Icons.Outlined.Vibration, "vibrate"), Cmd("Volumen máximo", Icons.Outlined.VolumeUp, "vol_max"),
+    Cmd("Encender pantalla", Icons.Outlined.LightMode, "wake_screen"), Cmd("Vibrar", Icons.Outlined.Vibration, "vibrate"), Cmd("Volumen máximo", Icons.AutoMirrored.Outlined.VolumeUp, "vol_max"),
     Cmd("Modo silencio", Icons.Outlined.NotificationsPaused, "ringer_silent"), Cmd("Modo sonido", Icons.Outlined.NotificationsActive, "ringer_normal"), Cmd("Girar pantalla auto", Icons.Outlined.ScreenRotation, "rotate"),
     Cmd("Internet", Icons.Outlined.SignalCellularAlt, "internet"), Cmd("Ubicación", Icons.Outlined.LocationOn, "location"), Cmd("Modo avión", Icons.Outlined.AirplanemodeActive, "airplane"),
     Cmd("NFC", Icons.Outlined.Nfc, "nfc"), Cmd("Zona Wi‑Fi y redes", Icons.Outlined.WifiTethering, "hotspot"), Cmd("Ahorro de batería", Icons.Outlined.BatterySaver, "battery_saver"),
@@ -115,7 +116,7 @@ val PHONE_CMDS = listOf(
     Cmd("Activar no molestar", Icons.Outlined.DoNotDisturbOn, "dnd_on"), Cmd("Desactivar no molestar", Icons.Outlined.DoNotDisturbOff, "dnd_off"),
     // v2.18: ~20 apps más, un toque para abrirlas (usa el mismo mecanismo que Spotify/YouTube/WhatsApp de arriba)
     Cmd("Instagram", Icons.Outlined.CameraAlt, "open_app_name", "Instagram"), Cmd("TikTok", Icons.Outlined.MusicVideo, "open_app_name", "TikTok"), Cmd("Facebook", Icons.Outlined.Groups, "open_app_name", "Facebook"),
-    Cmd("X", Icons.Outlined.Tag, "open_app_name", "X"), Cmd("Telegram", Icons.Outlined.Send, "open_app_name", "Telegram"), Cmd("Messenger", Icons.Outlined.ChatBubble, "open_app_name", "Messenger"),
+    Cmd("X", Icons.Outlined.Tag, "open_app_name", "X"), Cmd("Telegram", Icons.AutoMirrored.Outlined.Send, "open_app_name", "Telegram"), Cmd("Messenger", Icons.Outlined.ChatBubble, "open_app_name", "Messenger"),
     Cmd("Gmail", Icons.Outlined.Email, "open_app_name", "Gmail"), Cmd("Outlook", Icons.Outlined.MailOutline, "open_app_name", "Outlook"), Cmd("Drive", Icons.Outlined.Cloud, "open_app_name", "Drive"),
     Cmd("Calendario", Icons.Outlined.CalendarMonth, "open_app_name", "Calendario"), Cmd("Uber", Icons.Outlined.LocalTaxi, "open_app_name", "Uber"), Cmd("Mercado Pago", Icons.Outlined.Payments, "open_app_name", "Mercado Pago"),
     Cmd("Disney+", Icons.Outlined.Movie, "open_app_name", "Disney"), Cmd("Prime Video", Icons.Outlined.OndemandVideo, "open_app_name", "Prime Video"), Cmd("Amazon", Icons.Outlined.ShoppingCart, "open_app_name", "Amazon"),

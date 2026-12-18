@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -60,7 +61,7 @@ class ShareActivity : androidx.fragment.app.FragmentActivity() {
                 if (uris.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SBtn("Enviar", primary = true, icon = Icons.Outlined.Upload) { sendUris(ctx, t, uris); done("Enviando…") }
-                        if (uris.size == 1) SBtn("Enviar y abrir allí", icon = Icons.Outlined.OpenInNew) { sendUris(ctx, t, uris, true); done("Abriendo en el otro equipo…") }
+                        if (uris.size == 1) SBtn("Enviar y abrir allí", icon = Icons.AutoMirrored.Outlined.OpenInNew) { sendUris(ctx, t, uris, true); done("Abriendo en el otro equipo…") }
                     }
                 } else {
                     if (url.isNotEmpty()) {

@@ -1008,6 +1008,7 @@ class Engine(private val dir: File, private val plat: Platform, val listenPort: 
     }
 
     // Pantalla: ver otro equipo
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun viewStart(pid: String, maxW: Int = 1600, display: Int = 0, q: Int = 60): Boolean {
         if (_state.value.viewing != pid) frames.resetReplayCache()
         _state.update { it.copy(viewing = pid, viewInfo = null, viewDisplay = display) }

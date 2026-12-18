@@ -36,14 +36,16 @@ object ClipUtil {
         val item = clip.getItemAt(0)
         val desc = clip.description
         val uri = item.uri
-        val isImg = uri != null && (0 until desc.mimeTypeCount).any { desc.getMimeType(it).startsWith("image/") } ||
-            uri != null && (ctx.contentResolver.getType(uri)?.startsWith("image/") == true)
-        if (isImg && uri != null) {
-            if (uri.authority == ctx.packageName + ".files") return false // la pusimos nosotros
-            val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return false
-            val (data, mime) = shrink(bytes, ctx.contentResolver.getType(uri) ?: "image/png")
-            App.engine.localClipImage(data, mime)
-            return true
+        if (uri != null) {
+            val isImg = (0 until desc.mimeTypeCount).any { desc.getMimeType(it).startsWith("image/") } ||
+                ctx.contentResolver.getType(uri)?.startsWith("image/") == true
+            if (isImg) {
+                if (uri.authority == ctx.packageName + ".files") return false // la pusimos nosotros
+                val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return false
+                val (data, mime) = shrink(bytes, ctx.contentResolver.getType(uri) ?: "image/png")
+                App.engine.localClipImage(data, mime)
+                return true
+            }
         }
         // Contraseñas y datos que Android marca como sensibles (gestores de contraseñas, etc.) nunca se envían.
         if (App.engine.state.value.x.protectClip && desc.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true) return false
